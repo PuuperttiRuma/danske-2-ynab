@@ -15,6 +15,7 @@ import {
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
+import { redactAccountNumbers } from "./redact.js";
 
 export const PROCESSED_DIRECTORY = "processed";
 export const FAILED_DIRECTORY = "failed";
@@ -94,8 +95,8 @@ function freePath(path: string): string {
 
 function sidecar(original: string, movedTo: string, reason: string): string {
   return [
-    `file: ${original}`,
-    `moved_to: ${movedTo}`,
+    `file: ${redactAccountNumbers(original)}`,
+    `moved_to: ${redactAccountNumbers(movedTo)}`,
     `failed_at: ${new Date().toISOString()}`,
     `reason: ${reason}`,
     "",

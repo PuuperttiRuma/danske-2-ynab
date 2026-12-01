@@ -7,6 +7,7 @@ import type { RowError } from "./danske.js";
 import { buildPlan, sendPlan, splitByLedger } from "./import.js";
 import { archiveFile, quarantineFile } from "./lifecycle.js";
 import { Ledger } from "./ledger.js";
+import { redactAccountNumbers } from "./redact.js";
 import { INBOX_DIRECTORY, watchInbox } from "./watch.js";
 import type { BudgetSummary } from "./types.js";
 import { YnabClient } from "./ynab.js";
@@ -111,7 +112,7 @@ async function printParsedFile(args: string[]): Promise<void> {
 
   const skipped = transactions.filter((tx) => skipReason(tx)).length;
   console.log(
-    `\n${basename(file)}: ${transactions.length} rows, ` +
+    `\n${redactAccountNumbers(basename(file))}: ${transactions.length} rows, ` +
       `${transactions.length - skipped} to import, ${skipped} skipped, ` +
       `${errors.length} error(s)`,
   );
@@ -170,7 +171,7 @@ async function runImport(args: string[]): Promise<void> {
 
   const rowsSeen = plan.send.length + plan.skipped.length + plan.errors.length;
   console.log(
-    `\n${basename(file)}: ${rowsSeen} rows, ${toSend.send.length} to import, ` +
+    `\n${redactAccountNumbers(basename(file))}: ${rowsSeen} rows, ${toSend.send.length} to import, ` +
       `${alreadyImported.length} already imported, ${plan.skipped.length} skipped, ` +
       `${plan.errors.length} error(s)`,
   );
@@ -238,7 +239,7 @@ async function runWatch(args: string[]): Promise<void> {
       await importWatchedFile(file, config, ledger, commit);
     },
     onError: (file, error) => {
-      console.error(`${file}: ${errorMessage(error)}`);
+      console.error(`${redactAccountNumbers(file)}: ${errorMessage(error)}`);
     },
   });
 
@@ -260,7 +261,9 @@ async function importWatchedFile(
       new Error(describeRowErrors(plan.errors)),
     );
     console.error(
-      `${basename(file)}: ${plan.errors.length} parse error(s) -> ${moved}`,
+      redactAccountNumbers(
+        `${basename(file)}: ${plan.errors.length} parse error(s) -> ${moved}`,
+      ),
     );
     return;
   }
@@ -271,7 +274,11 @@ async function importWatchedFile(
     `${plan.skipped.length} skipped`;
 
   if (!commit) {
-    console.log(`${basename(file)}: ${summary} (dry run, left in inbox/)`);
+    console.log(
+      redactAccountNumbers(
+        `${basename(file)}: ${summary} (dry run, left in inbox/)`,
+      ),
+    );
     return;
   }
 
@@ -288,15 +295,19 @@ async function importWatchedFile(
       .join("; ");
     const moved = quarantineFile(file, new Error(reason));
     console.error(
-      `${basename(file)}: ${report.failed.length} failed -> ${moved}`,
+      redactAccountNumbers(
+        `${basename(file)}: ${report.failed.length} failed -> ${moved}`,
+      ),
     );
     return;
   }
 
   const archived = archiveFile(file);
   console.log(
-    `${basename(file)}: ${report.created} created, ` +
-      `${report.duplicates} already in YNAB, ${plan.skipped.length} skipped -> ${archived}`,
+    redactAccountNumbers(
+      `${basename(file)}: ${report.created} created, ` +
+        `${report.duplicates} already in YNAB, ${plan.skipped.length} skipped -> ${archived}`,
+    ),
   );
 }
 
