@@ -5,6 +5,9 @@ reversed, add a new entry instead of editing the old one.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-01 | A file is quarantined when any of its transactions fail to send | The ledger keeps the successful ones, so moving the file back after fixing the cause retries only the rest; leaving it in `inbox/` would look done while it is not |
+| 2026-12-01 | A dry run leaves the file in `inbox/` | Nothing was imported, so archiving it would claim work that never happened |
+| 2026-12-01 | Archive month comes from the file's mtime, for now | A statement can cover any date range, so mtime is only a stand-in; the real fix is to derive the month from the statement's own dates (recorded in ROADMAP M5) |
 | 2026-12-01 | Use `fs.watch` from Node core instead of `chokidar` | `inbox/` is one flat directory, which inotify handles directly; no dependency is worth keeping when the platform already does the job |
 | 2026-12-01 | Hand a file to the importer only after 500 ms of quiet | `fs.watch` fires while a copy is still in progress; parsing a half-written CSV would report phantom row errors |
 | 2026-12-01 | A corrupt `logs/imported.jsonl` line aborts the import | A ledger we cannot read means we cannot tell what was already sent, and guessing risks duplicates |

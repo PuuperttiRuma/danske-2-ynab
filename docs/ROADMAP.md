@@ -55,7 +55,7 @@
 
 - [x] `src/watch.ts` with `fs.watch` + startup sweep (no new dependency)
 - [ ] File lifecycle `inbox/` -> `processed/YYYY-MM/` or `failed/` + `.error.txt`
-- [ ] `npm run watch`
+- [x] `npm run watch`
 - [ ] Start with a real bank export, end-to-end
 - [ ] *(optional)* systemd user service so it survives reboots
 - [ ] Commit: `feat: watch inbox folder end to end`
@@ -63,6 +63,8 @@
 ## M5 — Make it livable
 
 - [ ] README quickstart (3 commands), troubleshooting section
+- [ ] Derive `processed/YYYY-MM/` from the statement's own dates, not the file's mtime
+      (mtime is only a stand-in: a statement can cover any date range)
 - [ ] *(optional)* payee cleanup rules file
 - [ ] *(optional)* category mapping
 
