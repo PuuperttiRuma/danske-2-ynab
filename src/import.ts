@@ -4,8 +4,13 @@
 /// network. `sendPlan` is the only function in the project that writes to YNAB.
 
 import { readFileSync } from "node:fs";
-import { decodeCsv, parseDanskeCsv, skipReason } from "./danske.js";
-import type { BankTransaction, RowError } from "./danske.js";
+import {
+  CsvFormatError,
+  decodeCsv,
+  parseDanskeCsv,
+  skipReason,
+} from "./danske.js";
+import type { BankTransaction, ParseResult, RowError } from "./danske.js";
 import { mapTransactions } from "./map.js";
 import type { Ledger } from "./ledger.js";
 import type { NewTransaction } from "./types.js";
@@ -34,9 +39,7 @@ export interface SendReport {
 
 /// Reads a CSV and decides exactly what would be sent. No network.
 export function buildPlan(file: string, accountId: string): ImportPlan {
-  const { transactions, errors } = parseDanskeCsv(
-    decodeCsv(readFileSync(file)),
-  );
+  const { transactions, errors } = parseReported(readFileSync(file));
 
   const skipped: SkippedRow[] = [];
   const importable: BankTransaction[] = [];
@@ -59,6 +62,24 @@ export function buildPlan(file: string, accountId: string): ImportPlan {
     skipped,
     errors,
   };
+}
+
+/// Whole-file problems (a wrong header, an empty file) are reported as plan
+/// errors rather than thrown: callers then have one path - refuse to send and
+/// say why - so the watcher quarantines the file instead of retrying a file it
+/// can never read, every time it restarts.
+function parseReported(buffer: Buffer): ParseResult {
+  try {
+    return parseDanskeCsv(decodeCsv(buffer));
+  } catch (error) {
+    if (error instanceof CsvFormatError) {
+      return {
+        transactions: [],
+        errors: [{ line: 1, message: error.message, raw: "" }],
+      };
+    }
+    throw error;
+  }
 }
 
 /// Splits a plan into what still has to be sent and what the ledger already
