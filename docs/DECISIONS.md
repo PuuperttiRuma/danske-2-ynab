@@ -5,6 +5,8 @@ reversed, add a new entry instead of editing the old one.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-01 | Use `fs.watch` from Node core instead of `chokidar` | `inbox/` is one flat directory, which inotify handles directly; no dependency is worth keeping when the platform already does the job |
+| 2026-12-01 | Hand a file to the importer only after 500 ms of quiet | `fs.watch` fires while a copy is still in progress; parsing a half-written CSV would report phantom row errors |
 | 2026-12-01 | A corrupt `logs/imported.jsonl` line aborts the import | A ledger we cannot read means we cannot tell what was already sent, and guessing risks duplicates |
 | 2026-12-01 | The ledger is appended per transaction, not at the end of a run | A crash halfway through must not lose track of what already went out |
 | 2026-12-01 | A file with any parse error is not sent at all | Half-importing a statement is worse than importing none; the file stays put and the error is reported |

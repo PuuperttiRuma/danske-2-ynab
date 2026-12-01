@@ -53,7 +53,7 @@
 
 **Goal:** drop-and-forget.
 
-- [ ] `src/watch.ts` with chokidar + startup sweep
+- [x] `src/watch.ts` with `fs.watch` + startup sweep (no new dependency)
 - [ ] File lifecycle `inbox/` -> `processed/YYYY-MM/` or `failed/` + `.error.txt`
 - [ ] `npm run watch`
 - [ ] Start with a real bank export, end-to-end
