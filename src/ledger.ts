@@ -59,13 +59,17 @@ export class Ledger {
 /// A corrupt line is fatal on purpose: if the ledger cannot be trusted then the
 /// dedupe cannot either, and ignoring the line would risk duplicate imports.
 function readEntries(path: string): LedgerEntry[] {
-  if (!existsSync(path)) return [];
+  if (!existsSync(path)) {
+    return [];
+  }
 
   const entries: LedgerEntry[] = [];
   const lines = readFileSync(path, "utf8").split("\n");
 
   for (const [index, line] of lines.entries()) {
-    if (line.trim() === "") continue;
+    if (line.trim() === "") {
+      continue;
+    }
     try {
       entries.push(JSON.parse(line) as LedgerEntry);
     } catch {

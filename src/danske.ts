@@ -60,7 +60,9 @@ export function decodeCsv(buffer: Buffer): string {
 export function parseDanskeCsv(text: string): ParseResult {
   const lines = text.split(/\r?\n/);
   const headerIndex = lines.findIndex((line) => line.trim() !== "");
-  if (headerIndex === -1) throw new CsvFormatError("File is empty.");
+  if (headerIndex === -1) {
+    throw new CsvFormatError("File is empty.");
+  }
 
   const header = splitCsvLine(lines[headerIndex]).map((field) => field.trim());
   if (!isExpectedHeader(header)) {
@@ -74,7 +76,9 @@ export function parseDanskeCsv(text: string): ParseResult {
 
   for (let index = headerIndex + 1; index < lines.length; index++) {
     const raw = lines[index];
-    if (raw.trim() === "") continue;
+    if (raw.trim() === "") {
+      continue;
+    }
     const line = index + 1;
     const fields = splitCsvLine(raw).map((field) => field.trim());
 
@@ -163,7 +167,9 @@ function isExpectedHeader(header: string[]): boolean {
 /// separator, comma is the decimal separator.
 export function parseAmount(value: string): number {
   const cleaned = value.replace(/[\s\u00a0]/g, "").replace(",", ".");
-  if (cleaned === "") throw new Error("missing amount");
+  if (cleaned === "") {
+    throw new Error("missing amount");
+  }
   if (!/^[+-]?\d+(\.\d+)?$/.test(cleaned)) {
     throw new Error(`not a number: "${value}"`);
   }
@@ -173,7 +179,9 @@ export function parseAmount(value: string): number {
 /// "21.02.2024" -> "2024-02-21". Rejects impossible dates like 32.02.
 export function parseDate(value: string): string {
   const match = /^(\d{1,2})\.(\d{1,2})\.(\d{4})$/.exec(value);
-  if (!match) throw new Error(`expected dd.mm.yyyy, got "${value}"`);
+  if (!match) {
+    throw new Error(`expected dd.mm.yyyy, got "${value}"`);
+  }
 
   const day = Number(match[1]);
   const month = Number(match[2]);
@@ -193,7 +201,11 @@ export type SkipReason = "pending" | "reservation";
 export function skipReason(
   transaction: BankTransaction,
 ): SkipReason | undefined {
-  if (transaction.status.toLowerCase() === "odottaa") return "pending";
-  if (transaction.payee.toLowerCase() === "varaus") return "reservation";
+  if (transaction.status.toLowerCase() === "odottaa") {
+    return "pending";
+  }
+  if (transaction.payee.toLowerCase() === "varaus") {
+    return "reservation";
+  }
   return undefined;
 }

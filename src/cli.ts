@@ -37,7 +37,9 @@ async function main(): Promise<void> {
       return;
     default:
       console.log(USAGE);
-      if (command) process.exitCode = 1;
+      if (command) {
+        process.exitCode = 1;
+      }
   }
 }
 
@@ -114,7 +116,9 @@ async function printParsedFile(args: string[]): Promise<void> {
   for (const error of errors) {
     console.error(`  line ${error.line}: ${error.message}`);
   }
-  if (errors.length > 0) process.exitCode = 1;
+  if (errors.length > 0) {
+    process.exitCode = 1;
+  }
 }
 
 /// Shows what would be imported, row by row. Writes nothing unless `--commit`
@@ -206,7 +210,9 @@ async function runImport(args: string[]): Promise<void> {
   for (const failure of report.failed) {
     console.error(`  line ${failure.line}: ${failure.message}`);
   }
-  if (report.failed.length > 0) process.exitCode = 1;
+  if (report.failed.length > 0) {
+    process.exitCode = 1;
+  }
 }
 
 function printTable(headers: string[], rows: string[][]): void {

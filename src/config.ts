@@ -49,8 +49,14 @@ export function loadConfig(): Config {
 }
 
 function parseDryRun(value: string | undefined): boolean {
-  if (value === undefined) return true;
-  if (value === "true") return true;
-  if (value === "false") return false;
+  if (value === undefined) {
+    return true;
+  }
+  if (value === "true") {
+    return true;
+  }
+  if (value === "false") {
+    return false;
+  }
   throw new ConfigError(`DRY_RUN must be "true" or "false", got "${value}".`);
 }
