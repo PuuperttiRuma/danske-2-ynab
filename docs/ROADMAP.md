@@ -49,18 +49,19 @@
 - [x] First real import into YNAB (small file, reviewed in YNAB afterwards)
 - [x] Commit: `feat: import transactions with dry-run and dedupe`
 
-## 🔵 M4 — The folder workflow (Now)
+## ✅ M4 — The folder workflow (done 2026-12-01)
 
 **Goal:** drop-and-forget.
 
 - [x] `src/watch.ts` with `fs.watch` + startup sweep (no new dependency)
 - [x] File lifecycle `inbox/` -> `processed/YYYY-MM/` or `failed/` + `.error.txt`
 - [x] `npm run watch`
-- [ ] Start with a real bank export, end-to-end
-- [ ] *(optional)* systemd user service so it survives reboots
-- [ ] Commit: `feat: watch inbox folder end to end`
+- [x] Start with a real bank export, end-to-end (15 transactions sent, 3 recognised
+      as already imported, a broken file quarantined with a sidecar)
+- [ ] *(optional, not done)* systemd user service so it survives reboots
+- [x] Commit: the folder workflow, in six commits
 
-## M5 — Make it livable
+## 🔵 M5 — Make it livable (Now)
 
 - [ ] README quickstart (3 commands), troubleshooting section
 - [ ] Derive `processed/YYYY-MM/` from the statement's own dates, not the file's mtime
