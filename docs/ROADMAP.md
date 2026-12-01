@@ -43,7 +43,7 @@
 **Goal:** the actual value. Dry run first, then commit.
 
 - [x] `src/map.ts` — euros -> milliunits, `import_id`, payee mapping (pure)
-- [ ] `--dry-run` report (default) and `--commit`
+- [x] `--dry-run` report (default) and `--commit`
 - [ ] Local ledger `logs/imported.jsonl` + `import_id` as double safety net
 - [ ] Test: import same fixture twice -> second run sends 0 transactions
 - [ ] First real import into YNAB (small file, reviewed in YNAB afterwards)

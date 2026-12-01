@@ -1,7 +1,8 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
-import { loadToken } from "./config.js";
+import { loadConfig, loadToken } from "./config.js";
 import { decodeCsv, parseDanskeCsv, skipReason } from "./danske.js";
+import { buildPlan, sendPlan } from "./import.js";
 import type { BudgetSummary } from "./types.js";
 import { YnabClient } from "./ynab.js";
 
@@ -10,6 +11,7 @@ const USAGE = `danske-2-ynab
 Usage:
   npm run budgets          List budgets and accounts with their ids
   npm run parse -- FILE    Parse a Danske CSV without touching YNAB
+  npm run import -- FILE   Show what would be imported, write nothing
   npm run watch            Watch inbox/ for new CSV files            (M4)
 
 Options:
@@ -24,6 +26,9 @@ async function main(): Promise<void> {
       return;
     case "parse":
       await printParsedFile(args);
+      return;
+    case "import":
+      await runImport(args);
       return;
     case "watch":
       console.log(`"watch" is not implemented yet. See docs/ROADMAP.md.`);
@@ -109,6 +114,86 @@ async function printParsedFile(args: string[]): Promise<void> {
     console.error(`  line ${error.line}: ${error.message}`);
   }
   if (errors.length > 0) process.exitCode = 1;
+}
+
+/// Shows what would be imported, row by row. Writes nothing unless `--commit`
+/// (or `DRY_RUN=false`) is passed, and refuses to send at all when the parser
+/// reported errors.
+async function runImport(args: string[]): Promise<void> {
+  const file = args.find((arg) => !arg.startsWith("--"));
+  if (!file) {
+    console.error("Usage: npm run import -- <file.csv> [--commit]");
+    process.exitCode = 1;
+    return;
+  }
+
+  const config = loadConfig();
+  const commit = args.includes("--commit") || !config.dryRun;
+  const plan = buildPlan(file, config.accountId);
+
+  const rows = [
+    ...plan.send.map(({ source, transaction }) => [
+      String(source.line),
+      transaction.date,
+      // Milliunits back to euros, for display only.
+      formatEuros(transaction.amount / 1000),
+      transaction.payee_name ?? "(no payee)",
+      "send",
+    ]),
+    ...plan.skipped.map(({ source, reason }) => [
+      String(source.line),
+      source.date,
+      formatEuros(source.amount),
+      source.payee || "(no payee)",
+      `skip: ${reason}`,
+    ]),
+  ].sort((left, right) => Number(left[0]) - Number(right[0]));
+
+  printTable(["line", "date", "amount", "payee", "note"], rows);
+
+  const rowsSeen = plan.send.length + plan.skipped.length + plan.errors.length;
+  console.log(
+    `\n${basename(file)}: ${rowsSeen} rows, ${plan.send.length} to import, ` +
+      `${plan.skipped.length} skipped, ${plan.errors.length} error(s)`,
+  );
+
+  for (const error of plan.errors) {
+    console.error(`  line ${error.line}: ${error.message}`);
+  }
+
+  if (plan.errors.length > 0) {
+    console.error("\nNot importing: fix the parse errors above first.");
+    process.exitCode = 1;
+    return;
+  }
+
+  console.log(`Target: budget ${config.budgetId}, account ${config.accountId}`);
+
+  if (!commit) {
+    console.log(
+      "Dry run: nothing was sent. Re-run with --commit to write to YNAB.",
+    );
+    return;
+  }
+
+  if (plan.send.length === 0) {
+    console.log("Nothing to send.");
+    return;
+  }
+
+  const report = await sendPlan(
+    new YnabClient(config.token),
+    config.budgetId,
+    plan,
+  );
+  console.log(
+    `\n${report.created} created, ${report.duplicates} already in YNAB, ` +
+      `${report.failed.length} failed`,
+  );
+  for (const failure of report.failed) {
+    console.error(`  line ${failure.line}: ${failure.message}`);
+  }
+  if (report.failed.length > 0) process.exitCode = 1;
 }
 
 function printTable(headers: string[], rows: string[][]): void {

@@ -18,6 +18,7 @@
     "dev": "tsx src/cli.ts",
     "budgets": "tsx src/cli.ts budgets",
     "parse": "tsx src/cli.ts parse",
+    "import": "tsx src/cli.ts import",
     "watch": "tsx src/cli.ts watch",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests",
