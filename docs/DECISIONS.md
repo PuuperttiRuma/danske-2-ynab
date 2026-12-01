@@ -5,6 +5,7 @@ reversed, add a new entry instead of editing the old one.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-01 | Payee text is sent exactly as the bank wrote it, `))))` included | The marker means "paid contactlessly" (lähimaksu). Cleaning payees here would change the `import_id` hash and re-import the whole history; renaming or merging the payee inside YNAB looks the same and leaves `import_id` alone |
 | 2026-12-01 | A file the parser cannot read at all is a plan error, not an exception | The watcher only quarantines a file whose plan carries errors; throwing meant a bad header left the file in `inbox/`, retried on every restart, with no sidecar |
 | 2026-12-01 | A file is quarantined when any of its transactions fail to send | The ledger keeps the successful ones, so moving the file back after fixing the cause retries only the rest; leaving it in `inbox/` would look done while it is not |
 | 2026-12-01 | A dry run leaves the file in `inbox/` | Nothing was imported, so archiving it would claim work that never happened |

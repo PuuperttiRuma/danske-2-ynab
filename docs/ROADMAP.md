@@ -54,7 +54,7 @@
 **Goal:** drop-and-forget.
 
 - [x] `src/watch.ts` with `fs.watch` + startup sweep (no new dependency)
-- [ ] File lifecycle `inbox/` -> `processed/YYYY-MM/` or `failed/` + `.error.txt`
+- [x] File lifecycle `inbox/` -> `processed/YYYY-MM/` or `failed/` + `.error.txt`
 - [x] `npm run watch`
 - [ ] Start with a real bank export, end-to-end
 - [ ] *(optional)* systemd user service so it survives reboots
@@ -66,6 +66,9 @@
 - [ ] Derive `processed/YYYY-MM/` from the statement's own dates, not the file's mtime
       (mtime is only a stand-in: a statement can cover any date range)
 - [ ] *(optional)* payee cleanup rules file
+      (such a rule must run **before** hashing, or it changes `import_id` and
+      re-imports history; the trailing `))))` is a contactless-payment marker,
+      not noise)
 - [ ] *(optional)* category mapping
 
 ## Parking lot (deliberately not now)
