@@ -38,7 +38,7 @@
 - [x] Verified against the real export: 101 rows, 99 to import, 2 skipped, 0 errors
 - [x] Commit: `feat: parse danske csv exports`
 
-## M3 — Import with idempotency
+## ✅ M3 — Import with idempotency (done 2026-12-01)
 
 **Goal:** the actual value. Dry run first, then commit.
 
@@ -46,10 +46,10 @@
 - [x] `--dry-run` report (default) and `--commit`
 - [x] Local ledger `logs/imported.jsonl` + `import_id` as double safety net
 - [x] Test: import same fixture twice -> second run sends 0 transactions
-- [ ] First real import into YNAB (small file, reviewed in YNAB afterwards)
-- [ ] Commit: `feat: import transactions with dry-run and dedupe`
+- [x] First real import into YNAB (small file, reviewed in YNAB afterwards)
+- [x] Commit: `feat: import transactions with dry-run and dedupe`
 
-## M4 — The folder workflow
+## 🔵 M4 — The folder workflow (Now)
 
 **Goal:** drop-and-forget.
 
