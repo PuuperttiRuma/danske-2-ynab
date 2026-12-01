@@ -1,9 +1,13 @@
 import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { loadConfig, loadToken } from "./config.js";
+import type { Config } from "./config.js";
 import { decodeCsv, parseDanskeCsv, skipReason } from "./danske.js";
+import type { RowError } from "./danske.js";
 import { buildPlan, sendPlan, splitByLedger } from "./import.js";
+import { archiveFile, quarantineFile } from "./lifecycle.js";
 import { Ledger } from "./ledger.js";
+import { INBOX_DIRECTORY, watchInbox } from "./watch.js";
 import type { BudgetSummary } from "./types.js";
 import { YnabClient } from "./ynab.js";
 
@@ -13,7 +17,7 @@ Usage:
   npm run budgets          List budgets and accounts with their ids
   npm run parse -- FILE    Parse a Danske CSV without touching YNAB
   npm run import -- FILE   Show what would be imported, write nothing
-  npm run watch            Watch inbox/ for new CSV files            (M4)
+  npm run watch            Import every CSV that lands in inbox/
 
 Options:
   --commit                 Actually write to YNAB (default is a dry run)`;
@@ -32,8 +36,7 @@ async function main(): Promise<void> {
       await runImport(args);
       return;
     case "watch":
-      console.log(`"watch" is not implemented yet. See docs/ROADMAP.md.`);
-      process.exitCode = 1;
+      await runWatch(args);
       return;
     default:
       console.log(USAGE);
@@ -213,6 +216,98 @@ async function runImport(args: string[]): Promise<void> {
   if (report.failed.length > 0) {
     process.exitCode = 1;
   }
+}
+
+/// Watches `inbox/` and imports whatever lands there. Files are moved to
+/// `processed/` only after a successful send, and to `failed/` with a sidecar
+/// when anything went wrong - so the folder itself tells you what still needs
+/// attention.
+async function runWatch(args: string[]): Promise<void> {
+  const config = loadConfig();
+  const commit = args.includes("--commit") || !config.dryRun;
+  const ledger = new Ledger();
+
+  // Printed before the watcher starts, because the startup sweep runs inside
+  // watchInbox() and would otherwise log before this line.
+  console.log(
+    `Watching ${INBOX_DIRECTORY}/ (${commit ? "commit" : "dry run"}). Ctrl+C to stop.`,
+  );
+
+  const watcher = watchInbox({
+    onFile: async (file) => {
+      await importWatchedFile(file, config, ledger, commit);
+    },
+    onError: (file, error) => {
+      console.error(`${file}: ${errorMessage(error)}`);
+    },
+  });
+
+  await watcher.ready;
+}
+
+async function importWatchedFile(
+  file: string,
+  config: Config,
+  ledger: Ledger,
+  commit: boolean,
+): Promise<void> {
+  const plan = buildPlan(file, config.accountId);
+
+  // Same rule as `import`: a file with an unreadable row is not half-sent.
+  if (plan.errors.length > 0) {
+    const moved = quarantineFile(
+      file,
+      new Error(describeRowErrors(plan.errors)),
+    );
+    console.error(
+      `${basename(file)}: ${plan.errors.length} parse error(s) -> ${moved}`,
+    );
+    return;
+  }
+
+  const { toSend, alreadyImported } = splitByLedger(plan, ledger);
+  const summary =
+    `${toSend.send.length} to import, ${alreadyImported.length} already imported, ` +
+    `${plan.skipped.length} skipped`;
+
+  if (!commit) {
+    console.log(`${basename(file)}: ${summary} (dry run, left in inbox/)`);
+    return;
+  }
+
+  const report = await sendPlan(
+    new YnabClient(config.token),
+    config.budgetId,
+    toSend,
+    ledger,
+  );
+
+  if (report.failed.length > 0) {
+    const reason = report.failed
+      .map((failure) => `line ${failure.line}: ${failure.message}`)
+      .join("; ");
+    const moved = quarantineFile(file, new Error(reason));
+    console.error(
+      `${basename(file)}: ${report.failed.length} failed -> ${moved}`,
+    );
+    return;
+  }
+
+  const archived = archiveFile(file);
+  console.log(
+    `${basename(file)}: ${report.created} created, ` +
+      `${report.duplicates} already in YNAB, ${plan.skipped.length} skipped -> ${archived}`,
+  );
+}
+
+function describeRowErrors(errors: RowError[]): string {
+  return errors
+    .map((error) => `line ${error.line}: ${error.message}`)
+    .join("; ");
+}
+
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 function printTable(headers: string[], rows: string[][]): void {
