@@ -78,4 +78,5 @@
 1. ~~A real CSV sample~~ — answered: see FR-2.
 2. ~~Transfers / pending~~ — answered: see FR-6 (skip `Odottaa` and `Varaus`).
 3. One fixed YNAB account for v1; per-folder config is FR-15 (later).
-4. Start manually until M4; systemd user service is optional in M4.
+4. Started by hand with `npm run watch -- --commit`; a systemd user service is
+   still optional and has not been built (deferred to M5).
