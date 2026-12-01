@@ -27,7 +27,7 @@
   | `date` | booking date, normalized to `YYYY-MM-DD` |
   | `amount` | euros x 1000, integer milliunits, outflow negative |
   | `payee_name` | `Saaja / Maksun saaja` (raw in v1) |
-  | `memo` | `Viesti` (+ archive id if present) |
+  | `memo` | not set in v1 — YNAB categorises from the payee (see DECISIONS) |
   | `cleared` | `uncleared` |
   | `approved` | `false` |
   | `import_id` | deterministic hash, see FR-5 |

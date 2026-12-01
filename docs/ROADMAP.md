@@ -42,7 +42,7 @@
 
 **Goal:** the actual value. Dry run first, then commit.
 
-- [ ] `src/map.ts` — euros -> milliunits, `import_id`, payee/memo mapping (pure)
+- [x] `src/map.ts` — euros -> milliunits, `import_id`, payee mapping (pure)
 - [ ] `--dry-run` report (default) and `--commit`
 - [ ] Local ledger `logs/imported.jsonl` + `import_id` as double safety net
 - [ ] Test: import same fixture twice -> second run sends 0 transactions

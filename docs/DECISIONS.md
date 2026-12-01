@@ -5,6 +5,8 @@ reversed, add a new entry instead of editing the old one.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-01 | No `memo` on imports; `Luokka`/`Alaluokka` are dropped | YNAB categorises from the payee automatically; revisit only if imports land in the wrong categories |
+| 2026-12-01 | `import_id` is `dnk:<yyyymmdd>:<milliunits>:<payee hash>:<occurrence>` | Content-derived, so a row maps to the same id in every export; the payee is hashed to fit YNAB's 36-char limit, and `occurrence` separates genuinely identical rows (two coffees, same day, same price) |
 | 2026-12-01 | Skip rows with `Tila=Odottaa` and payee `Varaus` | The bank re-sends them after settlement with a different date, which `import_id` cannot dedupe |
 | 2026-12-01 | Parser returns `{ transactions, errors[] }` instead of throwing on a bad row | One malformed line should be reported with its line number, not abort or disappear |
 | 2026-12-01 | Test fixtures are generated mechanically from a real export | More reliable than hand-anonymizing; the generator replaces payees, jitters amounts, shifts dates |
