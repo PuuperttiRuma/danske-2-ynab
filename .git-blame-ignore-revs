@@ -1,0 +1,13 @@
+# Commits listed here are pure formatting changes and are skipped by
+# `git blame` and by GitHub's blame view.
+#
+# One full commit hash per line. Add a line whenever a commit only reformats
+# code (indentation, braces, quote style, reordering imports).
+#
+# Local setup, once per clone:
+#   git config blame.ignoreRevsFile .git-blame-ignore-revs
+#
+# See docs/STYLEGUIDE.md.
+
+# style: brace all if/else bodies
+8619b6ff9e0540424659fef523d3cc75edbca85d
