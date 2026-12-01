@@ -140,3 +140,6 @@ processed/
 failed/
 logs/
 *.error.txt
+
+# Bank exports that land in the repo root (put files in inbox/ instead)
+/*.csv

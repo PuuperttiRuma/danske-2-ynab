@@ -9,19 +9,31 @@
   ],
   "license": "ISC",
   "author": "Tommi Haapanen",
+  "private": true,
   "type": "module",
-  "main": "index.js",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
-    "test": "test",
-    "exec": "node --loader ts-node/esm index.ts"
+    "dev": "tsx src/cli.ts",
+    "budgets": "tsx src/cli.ts budgets",
+    "parse": "tsx src/cli.ts parse",
+    "watch": "tsx src/cli.ts watch",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --passWithNoTests",
+    "format": "prettier --write .",
+    "check": "npm run typecheck && npm test && prettier --check \"src/**/*.ts\" \"test/**/*.ts\" --no-error-on-unmatched-pattern"
+  },
+  "dependencies": {
+    "axios": "^1.21.1",
+    "dotenv": "^16.6.1"
   },
   "devDependencies": {
     "@types/node": "^22.15.21",
-    "axios": "^1.9.0",
-    "dotenv": "^16.5.0",
     "eslint": "^9.27.0",
     "prettier": "^3.5.3",
-    "ts-node": "^10.9.2",
-    "typescript": "^5.8.3"
+    "tsx": "^4.23.15",
+    "typescript": "^5.8.3",
+    "vitest": "^4.1.12"
   }
 }

@@ -26,6 +26,9 @@ Read before working:
    to `failed/` with a `.error.txt` sidecar. Never swallow an error, never drop a row.
 6. **Do not recreate `index.js`.** It was stale generated output and is gone on purpose.
 7. **Ask before adding a dependency.** Prefer Node built-ins.
+8. **Never stage with `git add -A` or `git add .`.** Name the paths explicitly.
+   Before every commit, read `git status` and confirm no `.csv`, `.env`, statement,
+   or other personal data is staged. Bank exports belong in `inbox/`, never in git.
 
 ## Stack and commands
 

@@ -19,13 +19,14 @@
 
 **Goal:** prove auth + config work, and print the IDs I need.
 
-- [ ] Replace `ts-node/esm` with `tsx`; scripts `dev`, `budgets`, `typecheck`, `test`, `check`
-- [ ] Install `vitest`, remove `ts-node`
-- [ ] `src/config.ts` — env parsing with a helpful error listing what's missing
-- [ ] `src/ynab.ts` — thin client: budgets, accounts, createTransaction, 429 backoff
-- [ ] `src/cli.ts` — `npm run budgets` prints a table of budget + account IDs
-- [ ] Run it against the real token, confirm the account ID, fill `.env`
-- [ ] Commit: `feat: add ynab client and config bootstrap`
+- [x] Replace `ts-node/esm` with `tsx`; scripts `dev`, `budgets`, `typecheck`, `test`, `check`
+- [x] Install `vitest`, remove `ts-node`, move axios/dotenv to dependencies
+- [x] `src/config.ts` — env parsing with a helpful error listing what's missing
+- [x] `src/ynab.ts` — thin client: budgets, accounts, createTransaction, 429 backoff
+- [x] `src/cli.ts` — `npm run budgets` prints a table of budget + account IDs
+- [x] Ran against the real token: `Tommin Oma`, `TESTI`, `Yhteinen` visible
+- [ ] Pick the target account and fill `YNAB_BUDGET_ID` / `YNAB_ACCOUNT_ID` in `.env`
+- [x] Commit: `feat: add ynab client and config bootstrap`
 
 ## M2 — Parse the CSV (no network)
 

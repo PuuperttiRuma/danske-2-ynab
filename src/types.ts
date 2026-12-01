@@ -1,4 +1,5 @@
-export interface Budget {
+/// A budget as returned by GET /budgets (no accounts included).
+export interface BudgetSummary {
   id: string;
   name: string;
   last_modified_on: string;
@@ -6,6 +7,10 @@ export interface Budget {
   last_month: string;
   date_format: { format: string };
   currency_format: CurrencyFormat;
+}
+
+/// A budget as returned by GET /budgets/{id}.
+export interface Budget extends BudgetSummary {
   accounts: Account[];
 }
 
@@ -20,7 +25,20 @@ export interface CurrencyFormat {
   display_symbol: boolean;
 }
 
-export interface Transaction {}
+/// Payload for POST /budgets/{id}/transactions.
+/// Amounts are in milliunits: 1000 = 1.00. Outflow is negative.
+export interface NewTransaction {
+  account_id: string;
+  date: string; // YYYY-MM-DD
+  amount: number;
+  payee_name?: string;
+  category_id?: string;
+  memo?: string;
+  cleared?: "cleared" | "uncleared" | "reconciled";
+  approved?: boolean;
+  /// YNAB dedupe key, max 36 chars.
+  import_id?: string;
+}
 
 export interface Account {
   id: string;
@@ -121,18 +139,17 @@ export interface Category {
   //   }
 }
 
-export enum AccountType {
-  checking,
-  savings,
-  cash,
-  creditCard,
-  lineOfCredit,
-  otherAsset,
-  otherLiability,
-  mortgage,
-  autoLoan,
-  studentLoan,
-  personalLoan,
-  medicalDebt,
-  otherDebt,
-}
+export type AccountType =
+  | "checking"
+  | "savings"
+  | "cash"
+  | "creditCard"
+  | "lineOfCredit"
+  | "otherAsset"
+  | "otherLiability"
+  | "mortgage"
+  | "autoLoan"
+  | "studentLoan"
+  | "personalLoan"
+  | "medicalDebt"
+  | "otherDebt";
