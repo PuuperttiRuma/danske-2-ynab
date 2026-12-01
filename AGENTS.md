@@ -101,3 +101,20 @@ background service, so a conversation does not travel between computers.
   (goal / last done / next).
 - Tommi has ADHD. Protect him from ambiguity: propose defaults, never leave a
   session without a written next step, prefer many small commits over one big one.
+
+## Review protocol (added 2026-12-01, at Tommi's request)
+
+Tommi reviews the work as it happens, not afterwards. These rules are not
+optional and apply even when a task feels obvious or small.
+
+1. **One checkbox per turn.** Do exactly one item from `docs/ROADMAP.md`, then
+   stop and report. Do not bundle several boxes into one turn, even if they are
+   closely related.
+2. **Show the edit diff, not `git diff`.** After every change, paste the diff the
+   edit tool produced, so Tommi can read exactly what changed inside the
+   conversation instead of running commands.
+3. **Ask before every commit.** No commit without an explicit "yes" from Tommi.
+   Same for `git push`. "Continue" is not consent to commit.
+4. **Say what to look at.** Before asking for approval, state in plain words what
+   the change does, why it is shaped that way, and which file/function deserves
+   the closest read. Questions come with a recommended default.
