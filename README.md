@@ -97,7 +97,7 @@ npm run watch  -- --commit                        # import whatever lands in inb
 
 ```bash
 npm run check    # typecheck + tests + prettier
-npm test         # 76 tests as of writing
+npm test         # offline: no network in any test
 npm run format
 ```
 
@@ -112,7 +112,8 @@ a folder watcher. What is left is documented in
 Deliberately out of scope for v1, and recorded as such:
 
 - one bank, one account, one budget (per-folder config is deferred, not forgotten)
-- no category assignment — YNAB should categorise from the payee (unverified still)
+- no category assignment — YNAB categorises from the payee, which it did
+  correctly on the first real import
 - no UI, no notifications, no reconciling
 
 ## Docs
