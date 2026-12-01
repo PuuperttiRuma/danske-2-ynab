@@ -67,6 +67,23 @@ docs/                               brief, requirements, roadmap, decisions
 - Match existing style (Prettier, double quotes, 2 spaces).
 - Small diffs. Do not reformat or refactor unrelated code in the same commit.
 
+## Working across machines
+
+The repo is the handoff. OpenCode sessions live on the machine running the
+background service, so a conversation does not travel between computers.
+`AGENTS.md` and `docs/` are the memory that does.
+
+**Leaving a machine**
+1. `git status` must be clean. Commit explicit paths and push.
+2. `.env` and `inbox/*.csv` stay behind on purpose (gitignored, personal).
+
+**Arriving at a machine**
+1. `git pull` (or `git clone`), then `npm install`.
+2. Recreate `.env` from `.env.example`; `npm run budgets` reprints the ids.
+3. `npm run check` should be green.
+4. Open OpenCode in the repo and say "where were we?" — read `docs/ROADMAP.md`
+   and `git status`, then give the 3-line orientation card.
+
 ## Project management protocol (this is part of the job)
 
 - **Session start:** read `docs/ROADMAP.md`, run `git status`, then state in <=3 lines:
