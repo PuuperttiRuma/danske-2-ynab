@@ -134,3 +134,9 @@ dist
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+# danske-2-ynab runtime data (bank statements never go to git)
+inbox/
+processed/
+failed/
+logs/
+*.error.txt

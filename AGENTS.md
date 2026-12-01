@@ -1,0 +1,83 @@
+# AGENTS.md — danske-2-ynab
+
+## What this project is
+
+A CLI + folder watcher that converts Danske Bank (Finland) CSV exports into YNAB
+transactions via the official YNAB API. Drop a `.csv` in `inbox/`, and the
+transactions appear in my budget.
+
+Read before working:
+- `docs/PROJECT-BRIEF.md` — mission, success criteria, non-goals
+- `docs/REQUIREMENTS.md` — FR/NR list, open questions
+- `docs/ROADMAP.md` — **the only source of truth for what to do next**
+- `docs/DECISIONS.md` — why things are the way they are
+
+## Golden rules
+
+1. **Never commit secrets.** `YNAB_TOKEN` lives only in `.env`. No tokens in code,
+   tests, fixtures, logs, examples or commit messages. If you find one, stop and
+   tell Tommi immediately.
+2. **Never hardcode IDs or names.** Budget and account IDs come from `.env`.
+   Do not resurrect `"Tommin Oma"`-style lookups.
+3. **Dry run is the default.** Nothing is written to YNAB without an explicit
+   `--commit` (or `DRY_RUN=false`).
+4. **Create-only.** Never update, delete, approve or reconcile existing YNAB data.
+5. **No silent data loss.** An unparseable row or failed file is reported and moved
+   to `failed/` with a `.error.txt` sidecar. Never swallow an error, never drop a row.
+6. **Do not recreate `index.js`.** It was stale generated output and is gone on purpose.
+7. **Ask before adding a dependency.** Prefer Node built-ins.
+
+## Stack and commands
+
+- Node >= 22, TypeScript (strict, ESM), runner `tsx`, tests `vitest`.
+- `npm run dev` — CLI entrypoint
+- `npm run budgets` — list budgets and accounts with IDs (proves auth works)
+- `npm run parse -- <file.csv>` — parse a CSV, no network
+- `npm run watch` — watch `inbox/`
+- `npm run check` — typecheck + tests + prettier check
+- Never run `npm run watch` against the real `.env` while developing a parser.
+
+## Layout
+
+```
+src/
+  config.ts     env parsing + validation
+  ynab.ts       YNAB API client (network only)
+  danske.ts     CSV parser (pure, no network)
+  map.ts        BankTransaction -> YNAB transaction (pure)
+  import.ts     orchestration: parse -> map -> dedupe -> send
+  watch.ts      folder watcher + file lifecycle
+  cli.ts        argument parsing, dry-run rendering
+inbox/ processed/ failed/ logs/     runtime dirs, gitignored
+test/fixtures/                      anonymized CSVs
+docs/                               brief, requirements, roadmap, decisions
+```
+
+## Conventions
+
+- Pipeline stages are pure functions: parse -> map -> send. Tests live next to the
+  stage, not in one giant file.
+- Money: euros only inside the parser. Everything after mapping is YNAB
+  milliunits (integer, x1000). Never mix them in one variable.
+- Dates: ISO `YYYY-MM-DD` everywhere except the parser, which accepts `dd.mm.yyyy`.
+- Errors: include file name + row number + the raw line. `throw` over `return undefined`.
+- Match existing style (Prettier, double quotes, 2 spaces).
+- Small diffs. Do not reformat or refactor unrelated code in the same commit.
+
+## Project management protocol (this is part of the job)
+
+- **Session start:** read `docs/ROADMAP.md`, run `git status`, then state in <=3 lines:
+  where we are, what's next, anything dirty.
+- **One item at a time.** Keep the todo list in sync; mark items done immediately.
+- **Green checkpoint** = `npm run check` passes and a dry run was shown. Commit with
+  `type(scope): summary` (feat/fix/chore/test/docs). Tick the roadmap box in the
+  same commit.
+- **Push** at the end of a milestone, or when Tommi says "ship". Branch per
+  milestone (`feat/m2-parser`); merge to `main` when the milestone is green.
+- **Record decisions** in `docs/DECISIONS.md` in the same session they are made.
+- **End every reply** with `Next: <one concrete action>`.
+- **At most 2 questions per reply**, always with a recommended default.
+- If Tommi says "lost" / "where were we": give a 3-line orientation card
+  (goal / last done / next).
+- Tommi has ADHD. Protect him from ambiguity: propose defaults, never leave a
+  session without a written next step, prefer many small commits over one big one.

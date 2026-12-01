@@ -1,0 +1,16 @@
+# Decision log
+
+Newest first. Every decision gets: date, decision, why. If a decision is
+reversed, add a new entry instead of editing the old one.
+
+| Date | Decision | Why |
+|---|---|---|
+| 2026-12-01 | Amounts are integers in YNAB milliunits (euros x1000) after mapping | YNAB API unit; floats would introduce rounding drift |
+| 2026-12-01 | Imported transactions are `uncleared` and unapproved | I keep the final say in YNAB; auto-approving hides mistakes |
+| 2026-12-01 | Dedupe uses `import_id` **and** a local ledger | `import_id` is server-side insurance, the ledger lets us skip the API call entirely |
+| 2026-12-01 | Dry run is the default; writing requires `--commit` | Safe to run unattended |
+| 2026-12-01 | Config via `.env`, never hardcoded IDs | Removes the `"Tommin Oma"` lookup and keeps secrets out of git |
+| 2026-12-01 | Replace `ts-node/esm` with `tsx` | `--loader` is deprecated on modern Node (we run Node 25) |
+| 2026-12-01 | Keep `axios` for now instead of native `fetch` | Already in use and familiar; revisit if the dependency becomes annoying |
+| 2026-12-01 | Delete `index.js` | Stale compiled output; it also contained a leaked token |
+| 2026-12-01 | Leaked token revoked instead of rewriting git history | Revocation is what closes the hole; history rewrite is optional cleanup |
