@@ -110,9 +110,9 @@ optional and apply even when a task feels obvious or small.
 1. **One checkbox per turn.** Do exactly one item from `docs/ROADMAP.md`, then
    stop and report. Do not bundle several boxes into one turn, even if they are
    closely related.
-2. **Show the edit diff, not `git diff`.** After every change, paste the diff the
-   edit tool produced, so Tommi can read exactly what changed inside the
-   conversation instead of running commands.
+2. **Report files and one-line summaries, not diffs.** After every change, list
+   the files touched with a sentence or two (ideally one line) on what changed in
+   each. Tommi reads the code himself in his editor or with `nvim`.
 3. **Ask before every commit.** No commit without an explicit "yes" from Tommi.
    Same for `git push`. "Continue" is not consent to commit.
 4. **Say what to look at.** Before asking for approval, state in plain words what
