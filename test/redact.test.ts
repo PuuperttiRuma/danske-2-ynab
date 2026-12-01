@@ -33,6 +33,14 @@ describe("redactAccountNumbers", () => {
     );
   });
 
+  it("masks a path embedded in an error message", () => {
+    expect(
+      redactAccountNumbers(
+        "inbox/x.csv: ENOENT: open 'inbox/Example-FI3480002026925635-20261201.csv'",
+      ),
+    ).toBe("inbox/x.csv: ENOENT: open 'inbox/Example-FI34…-20261201.csv'");
+  });
+
   it("handles several matches in one line", () => {
     expect(redactAccountNumbers("FI3480002026925635 and 1234567890123")).toBe(
       "FI34… and …",

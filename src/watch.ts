@@ -7,7 +7,7 @@
 /// Uses Node's built-in `fs.watch`. No dependency: Linux inotify watches a
 /// directory, and `inbox/` is flat, which is the easy case.
 
-import { mkdirSync, readdirSync, statSync, watch } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, statSync, watch } from "node:fs";
 import type { FSWatcher } from "node:fs";
 import { join } from "node:path";
 
@@ -83,7 +83,12 @@ export function watchInbox(options: WatchInboxOptions): InboxWatcher {
       file,
       setTimeout(() => {
         timers.delete(file);
-        void handle(file);
+        // The file can be gone by now: moving an imported statement out of
+        // inbox/ is itself a filesystem event, so one more pass is scheduled
+        // for a path that no longer exists.
+        if (existsSync(file)) {
+          void handle(file);
+        }
       }, settleMs),
     );
   };

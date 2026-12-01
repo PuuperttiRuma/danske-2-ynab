@@ -1,4 +1,4 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -122,6 +122,29 @@ describe("watchInbox", () => {
     watcher.close();
 
     expect(seen).toEqual(["chunked.csv"]);
+  });
+
+  it("ignores a file that disappears before the settle timer fires", async () => {
+    const directory = tempDir();
+    const seen: string[] = [];
+    const watcher = watchInbox({
+      directory,
+      settleMs: 100,
+      onFile: (file) => {
+        seen.push(basename(file));
+      },
+    });
+
+    await watcher.ready;
+    const file = join(directory, "vanished.csv");
+    writeFileSync(file, "x");
+    // Archiving the file is a rename out of the directory, which fires one more
+    // event for a path that is already gone.
+    rmSync(file);
+    await new Promise((resolve) => setTimeout(resolve, 400));
+    watcher.close();
+
+    expect(seen).toEqual([]);
   });
 
   it("reports a failing handler instead of losing it", async () => {

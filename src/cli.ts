@@ -239,7 +239,9 @@ async function runWatch(args: string[]): Promise<void> {
       await importWatchedFile(file, config, ledger, commit);
     },
     onError: (file, error) => {
-      console.error(`${redactAccountNumbers(file)}: ${errorMessage(error)}`);
+      // Redact the whole line, not just the prefix: Node embeds the path in its
+      // own message ("open 'inbox/...'"), which would leak the account number.
+      console.error(redactAccountNumbers(`${file}: ${errorMessage(error)}`));
     },
   });
 
@@ -303,10 +305,13 @@ async function importWatchedFile(
   }
 
   const archived = archiveFile(file);
+  // Ledger hits and 409s both mean "YNAB already has it"; the user cares about
+  // the total, not which safety net caught it.
+  const alreadyKnown = alreadyImported.length + report.duplicates;
   console.log(
     redactAccountNumbers(
       `${basename(file)}: ${report.created} created, ` +
-        `${report.duplicates} already in YNAB, ${plan.skipped.length} skipped -> ${archived}`,
+        `${alreadyKnown} already in YNAB, ${plan.skipped.length} skipped -> ${archived}`,
     ),
   );
 }
