@@ -1,27 +1,32 @@
+import { readFileSync } from "node:fs";
+import { basename } from "node:path";
 import { loadToken } from "./config.js";
-import { YnabClient } from "./ynab.js";
+import { decodeCsv, parseDanskeCsv, skipReason } from "./danske.js";
 import type { BudgetSummary } from "./types.js";
+import { YnabClient } from "./ynab.js";
 
 const USAGE = `danske-2-ynab
 
 Usage:
   npm run budgets          List budgets and accounts with their ids
-  npm run parse -- FILE    Parse a Danske CSV without touching YNAB  (M2)
+  npm run parse -- FILE    Parse a Danske CSV without touching YNAB
   npm run watch            Watch inbox/ for new CSV files            (M4)
 
 Options:
   --commit                 Actually write to YNAB (default is a dry run)`;
 
 async function main(): Promise<void> {
-  const [command] = process.argv.slice(2);
+  const [command, ...args] = process.argv.slice(2);
 
   switch (command) {
     case "budgets":
       await printBudgets();
       return;
     case "parse":
+      await printParsedFile(args);
+      return;
     case "watch":
-      console.log(`"${command}" is not implemented yet. See docs/ROADMAP.md.`);
+      console.log(`"watch" is not implemented yet. See docs/ROADMAP.md.`);
       process.exitCode = 1;
       return;
     default:
@@ -67,6 +72,45 @@ async function printBudgets(): Promise<void> {
   );
 }
 
+/// Parses one CSV and shows exactly what would be imported. No network.
+async function printParsedFile(args: string[]): Promise<void> {
+  const file = args.find((arg) => !arg.startsWith("--"));
+  if (!file) {
+    console.error("Usage: npm run parse -- <file.csv>");
+    process.exitCode = 1;
+    return;
+  }
+
+  const { transactions, errors } = parseDanskeCsv(
+    decodeCsv(readFileSync(file)),
+  );
+
+  const rows = transactions.map((transaction) => {
+    const reason = skipReason(transaction);
+    return [
+      String(transaction.line),
+      transaction.date,
+      formatEuros(transaction.amount),
+      transaction.payee || "(no payee)",
+      reason ? `skip: ${reason}` : "",
+    ];
+  });
+
+  printTable(["line", "date", "amount", "payee", "note"], rows);
+
+  const skipped = transactions.filter((tx) => skipReason(tx)).length;
+  console.log(
+    `\n${basename(file)}: ${transactions.length} rows, ` +
+      `${transactions.length - skipped} to import, ${skipped} skipped, ` +
+      `${errors.length} error(s)`,
+  );
+
+  for (const error of errors) {
+    console.error(`  line ${error.line}: ${error.message}`);
+  }
+  if (errors.length > 0) process.exitCode = 1;
+}
+
 function printTable(headers: string[], rows: string[][]): void {
   const widths = headers.map((header, column) =>
     Math.max(header.length, ...rows.map((row) => row[column]?.length ?? 0)),
@@ -90,6 +134,13 @@ function formatMilliunits(amount: number, budget: BudgetSummary): string {
   } catch {
     return `${(amount / 1000).toFixed(2)} ${isoCode}`;
   }
+}
+
+function formatEuros(amount: number): string {
+  return new Intl.NumberFormat("fi-FI", {
+    style: "currency",
+    currency: "EUR",
+  }).format(amount);
 }
 
 main().catch((error: unknown) => {

@@ -5,6 +5,10 @@ reversed, add a new entry instead of editing the old one.
 
 | Date | Decision | Why |
 |---|---|---|
+| 2026-12-01 | Skip rows with `Tila=Odottaa` and payee `Varaus` | The bank re-sends them after settlement with a different date, which `import_id` cannot dedupe |
+| 2026-12-01 | Parser returns `{ transactions, errors[] }` instead of throwing on a bad row | One malformed line should be reported with its line number, not abort or disappear |
+| 2026-12-01 | Test fixtures are generated mechanically from a real export | More reliable than hand-anonymizing; the generator replaces payees, jitters amounts, shifts dates |
+| 2026-12-01 | Per-folder account config is deferred (FR-15) | v1 targets one account; the folder idea is recorded and cheap to add later |
 | 2026-12-01 | Amounts are integers in YNAB milliunits (euros x1000) after mapping | YNAB API unit; floats would introduce rounding drift |
 | 2026-12-01 | Imported transactions are `uncleared` and unapproved | I keep the final say in YNAB; auto-approving hides mistakes |
 | 2026-12-01 | Dedupe uses `import_id` **and** a local ledger | `import_id` is server-side insurance, the ledger lets us skip the API call entirely |

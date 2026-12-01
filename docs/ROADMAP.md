@@ -25,19 +25,18 @@
 - [x] `src/ynab.ts` — thin client: budgets, accounts, createTransaction, 429 backoff
 - [x] `src/cli.ts` — `npm run budgets` prints a table of budget + account IDs
 - [x] Ran against the real token: `Tommin Oma`, `TESTI`, `Yhteinen` visible
-- [ ] Pick the target account and fill `YNAB_BUDGET_ID` / `YNAB_ACCOUNT_ID` in `.env`
+- [x] Pick the target account and fill `YNAB_BUDGET_ID` / `YNAB_ACCOUNT_ID` in `.env`
 - [x] Commit: `feat: add ynab client and config bootstrap`
 
-## M2 — Parse the CSV (no network)
+## ✅ M2 — Parse the CSV (done 2026-12-01)
 
-**Goal:** turn a Danske CSV into a typed array or die trying — with tests.
-
-- [ ] Add anonymized fixtures (2-3 files: happy path, umlauts, weird row)
-- [ ] `src/danske.ts` — `parseDanskeCsv(text): BankTransaction[]` (pure)
-- [ ] Handle: separator, decimal comma, `dd.mm.yyyy`, encoding/BOM, blank rows, bad rows
-- [ ] Vitest unit tests incl. a deliberately broken row -> clear error with row number
-- [ ] `npm run parse -- <file>` — prints the table, touches no network
-- [ ] Commit: `feat: parse danske csv exports`
+- [x] Anonymized fixtures generated from a real export (latin1 + UTF-8 BOM)
+- [x] `src/danske.ts` — `parseDanskeCsv(text)` (pure), row errors never thrown
+- [x] Handle: quoted semicolons, thousands spaces, empty balance, bad rows, BOM
+- [x] 14 vitest tests, including a deliberately broken row
+- [x] `npm run parse -- <file>` — table + summary, touches no network
+- [x] Verified against the real export: 101 rows, 99 to import, 2 skipped, 0 errors
+- [x] Commit: `feat: parse danske csv exports`
 
 ## M3 — Import with idempotency
 
@@ -69,10 +68,11 @@
 
 ## Parking lot (deliberately not now)
 
+- Per-folder config file so one script can serve several accounts (FR-15)
 - Multiple banks / OFX / PDF inputs
 - Web UI or TUI
 - Auto-approving or reconciling
-- Category auto-assignment
+- Category auto-assignment (the CSV's `Luokka`/`Alaluokka` is good raw material)
 - Notifications (desktop/Slack)
 
 ## How the assistant runs this

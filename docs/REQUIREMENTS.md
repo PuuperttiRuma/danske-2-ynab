@@ -9,12 +9,13 @@
 - **FR-1** DEFAULT: Watch an `inbox/` folder and process `.csv` files as they appear.
   Also sweep existing files on startup (so a crash never strands a file).
   *Implementation: `chokidar` over raw `fs.watch`.*
-- **FR-2** Parse Danske Bank Finland CSV exports:
-  - `;` separator (to confirm with a real sample)
-  - decimal comma (`-12,50`), Finnish date format (`dd.mm.yyyy`)
-  - negative = outflow, positive = inflow
-  - umlauts and possible UTF-8 BOM or Windows-1252 encoding
-  - OPEN: preamble/metadata lines before the header row?
+- **FR-2** Parse Danske Bank Finland CSV exports (confirmed from a real export):
+  - header `Pvm;Luokka;Alaluokka;Saaja/Maksaja;Määrä;Saldo;Tila;Tarkastus`, every field quoted
+  - ISO-8859-1 or UTF-8 (with or without BOM), CRLF or LF
+  - decimal comma, space as thousands separator (`-1 234,56`)
+  - Finnish dates (`dd.mm.yyyy`), negative = outflow
+  - `Luokka`/`Alaluokka` are padded with trailing spaces -> trim
+  - `Saldo` can be empty -> `null`
 - **FR-3** OPEN: multiple accounts in one file — split per account, or reject?
 
 ### Mapping to YNAB
@@ -35,7 +36,10 @@
   e.g. `danske-` + short hash of account + date + amount + payee + reference).
   Re-importing the same row must be a no-op both via `import_id` and via a local
   ledger of already-sent ids.
-- **FR-6** OPEN: transfers between my own accounts — import, tag, or skip?
+- **FR-6** **Skip pending rows.** Do not import rows where `Tila` is `Odottaa`,
+  and do not import rows where `Saaja/Maksaja` is `Varaus`. The bank re-sends them
+  later with the settlement date, which would create duplicates. Skipped rows are
+  shown in the dry-run table with a reason, never silently dropped.
 - **FR-7** DEFAULT: raw payee names in v1 (`K-CITYMARKET 1234 HELSINKI` stays as-is).
   A cleanup rules file can come later.
 
@@ -54,6 +58,11 @@
 - **FR-13** Config via `.env`: `YNAB_TOKEN`, `YNAB_BUDGET_ID`, `YNAB_ACCOUNT_ID`,
   `DRY_RUN` (default `true`). Validated at startup with an actionable error message.
 - **FR-14** `.env.example` committed; `.env` never committed.
+- **FR-15** LATER: a per-folder config file (`inbox/danske-80.json`) that declares
+  which budget and account that folder feeds, so one script can serve several
+  accounts. v1 uses the single pair in `.env`.
+- **FR-16** Committed test fixtures are mechanically anonymized (payees replaced,
+  amounts jittered, dates shifted). Never commit a real export.
 
 ## 2. Non-functional requirements
 
@@ -66,8 +75,7 @@
 
 ## 3. Open questions
 
-1. **A real CSV sample** (header + 2-3 anonymized rows). Everything about FR-2 depends on it.
-2. Transfers between own accounts: import / tag / skip?
-3. Target: one fixed YNAB account, or a mapping file? (assumed: one account)
-4. Should it run continuously (systemd user service) or only when I start it?
-   (assumed: manual until M4)
+1. ~~A real CSV sample~~ — answered: see FR-2.
+2. ~~Transfers / pending~~ — answered: see FR-6 (skip `Odottaa` and `Varaus`).
+3. One fixed YNAB account for v1; per-folder config is FR-15 (later).
+4. Start manually until M4; systemd user service is optional in M4.
