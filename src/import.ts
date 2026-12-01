@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { decodeCsv, parseDanskeCsv, skipReason } from "./danske.js";
 import type { BankTransaction, RowError } from "./danske.js";
 import { mapTransactions } from "./map.js";
+import type { Ledger } from "./ledger.js";
 import type { NewTransaction } from "./types.js";
 import { YnabError } from "./ynab.js";
 import type { YnabClient } from "./ynab.js";
@@ -60,25 +61,72 @@ export function buildPlan(file: string, accountId: string): ImportPlan {
   };
 }
 
+/// Splits a plan into what still has to be sent and what the ledger already
+/// knows about. This is the half of the dedupe that costs no API call.
+export function splitByLedger(
+  plan: ImportPlan,
+  ledger: Ledger,
+): {
+  toSend: ImportPlan;
+  alreadyImported: Array<{
+    source: BankTransaction;
+    transaction: NewTransaction;
+  }>;
+} {
+  const alreadyImported = plan.send.filter(({ transaction }) =>
+    ledger.has(transaction.import_id!),
+  );
+  const toSend = plan.send.filter(
+    ({ transaction }) => !ledger.has(transaction.import_id!),
+  );
+
+  return { toSend: { ...plan, send: toSend }, alreadyImported };
+}
+
 /// Sends a plan, one transaction at a time, and reports per row.
 ///
 /// Sequential on purpose: YNAB rate-limits per token, and a failure has to be
 /// attributable to a line. A 409 is not a failure - it means YNAB already has
 /// this `import_id`, which is the server-side dedupe doing its job.
+///
+/// Every success is written to the ledger immediately, so a crash halfway
+/// through leaves an accurate record of what went out.
 export async function sendPlan(
   client: YnabClient,
   budgetId: string,
   plan: ImportPlan,
+  ledger: Ledger,
 ): Promise<SendReport> {
   const report: SendReport = { created: 0, duplicates: 0, failed: [] };
 
   for (const { source, transaction } of plan.send) {
     try {
-      await client.createTransaction(budgetId, transaction);
+      const created = await client.createTransaction(budgetId, transaction);
       report.created++;
+      ledger.record({
+        import_id: transaction.import_id!,
+        ynab_id: created.id,
+        date: transaction.date,
+        amount: transaction.amount,
+        payee: transaction.payee_name ?? "",
+        budget_id: budgetId,
+        account_id: transaction.account_id,
+        imported_at: new Date().toISOString(),
+      });
     } catch (error) {
       if (error instanceof YnabError && error.status === 409) {
         report.duplicates++;
+        // YNAB already has it, so the ledger should too - otherwise every later
+        // run keeps asking, and keeps getting 409.
+        ledger.record({
+          import_id: transaction.import_id!,
+          date: transaction.date,
+          amount: transaction.amount,
+          payee: transaction.payee_name ?? "",
+          budget_id: budgetId,
+          account_id: transaction.account_id,
+          imported_at: new Date().toISOString(),
+        });
         continue;
       }
       report.failed.push({

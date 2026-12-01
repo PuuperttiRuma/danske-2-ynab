@@ -2,7 +2,8 @@ import { readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { loadConfig, loadToken } from "./config.js";
 import { decodeCsv, parseDanskeCsv, skipReason } from "./danske.js";
-import { buildPlan, sendPlan } from "./import.js";
+import { buildPlan, sendPlan, splitByLedger } from "./import.js";
+import { Ledger } from "./ledger.js";
 import type { BudgetSummary } from "./types.js";
 import { YnabClient } from "./ynab.js";
 
@@ -129,16 +130,25 @@ async function runImport(args: string[]): Promise<void> {
 
   const config = loadConfig();
   const commit = args.includes("--commit") || !config.dryRun;
+  const ledger = new Ledger();
   const plan = buildPlan(file, config.accountId);
+  const { toSend, alreadyImported } = splitByLedger(plan, ledger);
 
   const rows = [
-    ...plan.send.map(({ source, transaction }) => [
+    ...toSend.send.map(({ source, transaction }) => [
       String(source.line),
       transaction.date,
       // Milliunits back to euros, for display only.
       formatEuros(transaction.amount / 1000),
       transaction.payee_name ?? "(no payee)",
       "send",
+    ]),
+    ...alreadyImported.map(({ source, transaction }) => [
+      String(source.line),
+      transaction.date,
+      formatEuros(transaction.amount / 1000),
+      transaction.payee_name ?? "(no payee)",
+      "already imported",
     ]),
     ...plan.skipped.map(({ source, reason }) => [
       String(source.line),
@@ -153,8 +163,9 @@ async function runImport(args: string[]): Promise<void> {
 
   const rowsSeen = plan.send.length + plan.skipped.length + plan.errors.length;
   console.log(
-    `\n${basename(file)}: ${rowsSeen} rows, ${plan.send.length} to import, ` +
-      `${plan.skipped.length} skipped, ${plan.errors.length} error(s)`,
+    `\n${basename(file)}: ${rowsSeen} rows, ${toSend.send.length} to import, ` +
+      `${alreadyImported.length} already imported, ${plan.skipped.length} skipped, ` +
+      `${plan.errors.length} error(s)`,
   );
 
   for (const error of plan.errors) {
@@ -168,6 +179,7 @@ async function runImport(args: string[]): Promise<void> {
   }
 
   console.log(`Target: budget ${config.budgetId}, account ${config.accountId}`);
+  console.log(`Ledger: ${ledger.path} (${ledger.size} known import ids)`);
 
   if (!commit) {
     console.log(
@@ -176,15 +188,16 @@ async function runImport(args: string[]): Promise<void> {
     return;
   }
 
-  if (plan.send.length === 0) {
-    console.log("Nothing to send.");
+  if (toSend.send.length === 0) {
+    console.log("Nothing new to send.");
     return;
   }
 
   const report = await sendPlan(
     new YnabClient(config.token),
     config.budgetId,
-    plan,
+    toSend,
+    ledger,
   );
   console.log(
     `\n${report.created} created, ${report.duplicates} already in YNAB, ` +

@@ -44,7 +44,7 @@
 
 - [x] `src/map.ts` — euros -> milliunits, `import_id`, payee mapping (pure)
 - [x] `--dry-run` report (default) and `--commit`
-- [ ] Local ledger `logs/imported.jsonl` + `import_id` as double safety net
+- [x] Local ledger `logs/imported.jsonl` + `import_id` as double safety net
 - [ ] Test: import same fixture twice -> second run sends 0 transactions
 - [ ] First real import into YNAB (small file, reviewed in YNAB afterwards)
 - [ ] Commit: `feat: import transactions with dry-run and dedupe`
