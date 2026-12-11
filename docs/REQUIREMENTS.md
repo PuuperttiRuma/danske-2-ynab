@@ -69,7 +69,9 @@
   Before sending, read the target account's existing `import_id`s with
   `since_date` set to the earliest row in the statement, and skip rows already
   present. No fuzzy payee matching: a manual entry YNAB never matched is
-  duplicated rather than guessed at.
+  duplicated rather than guessed at. Transfers are not excluded: a manual or
+  scheduled transfer has no `import_id`, so its bank row is sent, and YNAB
+  matches the incoming cleared transaction to it.
 
 ## 2. Non-functional requirements
 
@@ -87,7 +89,8 @@
 3. One fixed YNAB account for v1; per-folder config is FR-15 (later).
 4. Started by hand with `npm run watch -- --commit`; a systemd user service is
    still optional and has not been built (deferred to M6).
-5. A manual transfer YNAB never matched has `import_id: null`, so FR-17 cannot
-   see it and the bank row behind it (e.g. `Transfer : Säästötili`) would be
-   created as a plain duplicate. Verified on the real budget, 1 row in 57.
-   Options: accept and document, or refuse a row whose payee matches. Open.
+5. ~~A manual or scheduled transfer has `import_id: null`~~ — answered: it is
+   not a hole. The bank row is sent like any other; YNAB matches the incoming
+   cleared transaction to the manual/scheduled transfer, which is exactly the
+   confirmation the scheduled transaction needs. Never exclude transfers. See
+   DECISIONS 2026-12-11.
