@@ -15,7 +15,7 @@
 - [ ] *(optional)* Scrub the old commit from history with `git filter-repo`.
       Not required now that the token is revoked.
 
-## 🔵 M1 — Talk to YNAB correctly (Now)
+## ✅ M1 — Talk to YNAB correctly (done 2026-12-01)
 
 **Goal:** prove auth + config work, and print the IDs I need.
 
@@ -61,7 +61,36 @@
 - [ ] *(optional, not done)* systemd user service so it survives reboots
 - [x] Commit: the folder workflow, in six commits
 
-## 🔵 M5 — Make it livable (Now)
+## 🔵 M5 — Nothing twice (Now)
+
+**Goal:** never create a transaction the budget already has — including the ones
+this tool did not create. Today the ledger and `import_id` only know our own
+writes, so a transaction entered by hand in YNAB is invisible to us and gets
+duplicated.
+
+- [ ] Decide and record the matching rule: exact amount in milliunits, date within
+      a small window (start with ±1 day), payee normalised (`))))` stripped,
+      case/whitespace collapsed), strongest match first, **one-to-one** so one
+      YNAB transaction can absorb at most one bank row. Also decide how far back
+      to fetch (`--since`, default ~45 days before the earliest row).
+- [ ] `src/ynab.ts` — read the target account's transactions since a date
+      (read-only; no new write path, NR-4 stands)
+- [ ] `src/match.ts` (pure) — bank rows + YNAB transactions -> matches, each with
+      a confidence and a plain-language reason
+- [ ] Dry run prints matched rows as `already in YNAB (matched: <date> <amount>
+      <payee>)` and never sends them
+- [ ] `--send-matched` escape hatch for a genuinely new row that looks like an old
+      one; the match report stays visible so the override is always informed
+- [ ] Tests: a hand-entered YNAB transaction is not duplicated; two identical rows
+      where only one is in YNAB sends exactly one; `Gradia Ykkonen ))))` matches
+      `Gradia Ykkonen`; differing amounts never match
+- [ ] `npm run duplicates` — read-only scan that lists likely duplicate pairs
+      already in the budget, so they can be deleted by hand in YNAB
+- [ ] End-to-end: enter a transaction by hand in YNAB, drop an overlapping
+      statement, confirm zero duplicates and that the row is reported
+- [ ] Commit: `feat: match bank rows against existing ynab transactions`
+
+## M6 — Make it livable
 
 - [ ] README quickstart (3 commands), troubleshooting section
 - [ ] Derive `processed/YYYY-MM/` from the statement's own dates, not the file's mtime

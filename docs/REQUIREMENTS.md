@@ -63,6 +63,13 @@
   accounts. v1 uses the single pair in `.env`.
 - **FR-16** Committed test fixtures are mechanically anonymized (payees replaced,
   amounts jittered, dates shifted). Never commit a real export.
+- **FR-17** **Duplicate detection against the budget.** Before sending, compare each
+  row with the target account's existing YNAB transactions on amount (exact,
+  milliunits), date (small window) and normalised payee, assigned one-to-one so a
+  single YNAB transaction absorbs at most one bank row. A matching row is reported
+  as already present with the YNAB transaction it matched, and is not sent.
+  `--send-matched` overrides. Fixing an existing duplicate stays manual: report it,
+  never update, delete or merge it (NR-4).
 
 ## 2. Non-functional requirements
 
@@ -79,4 +86,8 @@
 2. ~~Transfers / pending~~ — answered: see FR-6 (skip `Odottaa` and `Varaus`).
 3. One fixed YNAB account for v1; per-folder config is FR-15 (later).
 4. Started by hand with `npm run watch -- --commit`; a systemd user service is
-   still optional and has not been built (deferred to M5).
+   still optional and has not been built (deferred to M6).
+5. OPEN: how the matching window is bounded (how far back to fetch), and whether
+   transactions that are transfers should be excluded from matching. Proposed
+   default: fetch 45 days before the earliest row, and skip anything with
+   `transfer_account_id` set, since v1 cannot represent a transfer anyway.
