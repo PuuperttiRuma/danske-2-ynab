@@ -4,7 +4,15 @@ import { loadConfig, loadToken } from "./config.js";
 import type { Config } from "./config.js";
 import { decodeCsv, parseDanskeCsv, skipReason } from "./danske.js";
 import type { RowError } from "./danske.js";
-import { buildPlan, sendPlan, splitByLedger } from "./import.js";
+import {
+  budgetImportIds,
+  buildPlan,
+  earliestDate,
+  sendPlan,
+  splitByExisting,
+  splitByLedger,
+} from "./import.js";
+import type { ImportPlan, PlannedRow } from "./import.js";
 import { archiveFile, quarantineFile } from "./lifecycle.js";
 import { Ledger } from "./ledger.js";
 import { redactAccountNumbers } from "./redact.js";
@@ -140,7 +148,14 @@ async function runImport(args: string[]): Promise<void> {
   const commit = args.includes("--commit") || !config.dryRun;
   const ledger = new Ledger();
   const plan = buildPlan(file, config.accountId);
-  const { toSend, alreadyImported } = splitByLedger(plan, ledger);
+  const { toSend: newToLedger, alreadyImported } = splitByLedger(plan, ledger);
+
+  const client = new YnabClient(config.token);
+  const { toSend, alreadyThere } = await compareWithBudget(
+    newToLedger,
+    client,
+    config,
+  );
 
   const rows = [
     ...toSend.send.map(({ source, transaction }) => [
@@ -158,6 +173,13 @@ async function runImport(args: string[]): Promise<void> {
       transaction.payee_name ?? "(no payee)",
       "already imported",
     ]),
+    ...alreadyThere.map(({ source, transaction }) => [
+      String(source.line),
+      transaction.date,
+      formatEuros(transaction.amount / 1000),
+      transaction.payee_name ?? "(no payee)",
+      "already in YNAB",
+    ]),
     ...plan.skipped.map(({ source, reason }) => [
       String(source.line),
       source.date,
@@ -172,7 +194,8 @@ async function runImport(args: string[]): Promise<void> {
   const rowsSeen = plan.send.length + plan.skipped.length + plan.errors.length;
   console.log(
     `\n${redactAccountNumbers(basename(file))}: ${rowsSeen} rows, ${toSend.send.length} to import, ` +
-      `${alreadyImported.length} already imported, ${plan.skipped.length} skipped, ` +
+      `${alreadyImported.length} already imported, ` +
+      `${alreadyThere.length} already in YNAB, ${plan.skipped.length} skipped, ` +
       `${plan.errors.length} error(s)`,
   );
 
@@ -201,12 +224,7 @@ async function runImport(args: string[]): Promise<void> {
     return;
   }
 
-  const report = await sendPlan(
-    new YnabClient(config.token),
-    config.budgetId,
-    toSend,
-    ledger,
-  );
+  const report = await sendPlan(client, config.budgetId, toSend, ledger);
   console.log(
     `\n${report.created} created, ${report.duplicates} already in YNAB, ` +
       `${report.failed.length} failed`,
@@ -227,6 +245,7 @@ async function runWatch(args: string[]): Promise<void> {
   const config = loadConfig();
   const commit = args.includes("--commit") || !config.dryRun;
   const ledger = new Ledger();
+  const client = new YnabClient(config.token);
 
   // Printed before the watcher starts, because the startup sweep runs inside
   // watchInbox() and would otherwise log before this line.
@@ -236,7 +255,7 @@ async function runWatch(args: string[]): Promise<void> {
 
   const watcher = watchInbox({
     onFile: async (file) => {
-      await importWatchedFile(file, config, ledger, commit);
+      await importWatchedFile(file, config, client, ledger, commit);
     },
     onError: (file, error) => {
       // Redact the whole line, not just the prefix: Node embeds the path in its
@@ -251,6 +270,7 @@ async function runWatch(args: string[]): Promise<void> {
 async function importWatchedFile(
   file: string,
   config: Config,
+  client: YnabClient,
   ledger: Ledger,
   commit: boolean,
 ): Promise<void> {
@@ -270,10 +290,16 @@ async function importWatchedFile(
     return;
   }
 
-  const { toSend, alreadyImported } = splitByLedger(plan, ledger);
+  const { toSend: newToLedger, alreadyImported } = splitByLedger(plan, ledger);
+  const { toSend, alreadyThere } = await compareWithBudget(
+    newToLedger,
+    client,
+    config,
+  );
+
   const summary =
     `${toSend.send.length} to import, ${alreadyImported.length} already imported, ` +
-    `${plan.skipped.length} skipped`;
+    `${alreadyThere.length} already in YNAB, ${plan.skipped.length} skipped`;
 
   if (!commit) {
     console.log(
@@ -284,12 +310,7 @@ async function importWatchedFile(
     return;
   }
 
-  const report = await sendPlan(
-    new YnabClient(config.token),
-    config.budgetId,
-    toSend,
-    ledger,
-  );
+  const report = await sendPlan(client, config.budgetId, toSend, ledger);
 
   if (report.failed.length > 0) {
     const reason = report.failed
@@ -305,15 +326,40 @@ async function importWatchedFile(
   }
 
   const archived = archiveFile(file);
-  // Ledger hits and 409s both mean "YNAB already has it"; the user cares about
-  // the total, not which safety net caught it.
-  const alreadyKnown = alreadyImported.length + report.duplicates;
+  // Ledger hits, ids already in the budget and 409s all mean the same thing:
+  // YNAB has it. The user cares about the total, not which net caught it.
+  const alreadyKnown =
+    alreadyImported.length + alreadyThere.length + report.duplicates;
   console.log(
     redactAccountNumbers(
       `${basename(file)}: ${report.created} created, ` +
         `${alreadyKnown} already in YNAB, ${plan.skipped.length} skipped -> ${archived}`,
     ),
   );
+}
+
+/// Drops the rows the budget already holds, so nothing is sent twice.
+///
+/// One read, and only when there is still something to send: a file whose rows
+/// are all in the ledger costs no request at all. The window starts at the
+/// earliest row, which is all `since_date` offers - a transaction dated after
+/// the statement cannot share an `import_id` with one of its rows.
+async function compareWithBudget(
+  plan: ImportPlan,
+  client: YnabClient,
+  config: Config,
+): Promise<{ toSend: ImportPlan; alreadyThere: PlannedRow[] }> {
+  const since = earliestDate(plan);
+  if (since === undefined) {
+    return { toSend: plan, alreadyThere: [] };
+  }
+
+  const existing = await client.getTransactions(
+    config.budgetId,
+    config.accountId,
+    since,
+  );
+  return splitByExisting(plan, budgetImportIds(existing));
 }
 
 function describeRowErrors(errors: RowError[]): string {

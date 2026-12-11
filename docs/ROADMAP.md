@@ -72,7 +72,7 @@ other instead of doubling the budget.
 - [x] `src/map.ts` — the new id format, and `cleared: "cleared"`
 - [x] `src/ynab.ts` — read the account's transactions since the earliest row
       (read-only; no new write path, NR-4 stands)
-- [ ] Import path: a row whose `import_id` is already in the account is reported
+- [x] Import path: a row whose `import_id` is already in the account is reported
       as already in YNAB and not sent
 - [ ] Tests: the three identical Bar Baari rows get `:1 :2 :3`; a second run sends
       nothing; a row the web importer already has is not sent; a row it does not

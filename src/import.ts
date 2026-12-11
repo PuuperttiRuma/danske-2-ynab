@@ -13,7 +13,7 @@ import {
 import type { BankTransaction, ParseResult, RowError } from "./danske.js";
 import { mapTransactions } from "./map.js";
 import type { Ledger } from "./ledger.js";
-import type { NewTransaction } from "./types.js";
+import type { NewTransaction, YnabTransaction } from "./types.js";
 import { YnabError } from "./ynab.js";
 import type { YnabClient } from "./ynab.js";
 
@@ -22,10 +22,16 @@ export interface SkippedRow {
   reason: string;
 }
 
+/// One bank row and the YNAB transaction it maps to.
+export type PlannedRow = {
+  source: BankTransaction;
+  transaction: NewTransaction;
+};
+
 export interface ImportPlan {
   /// Pairs every YNAB transaction with the bank row it came from, so errors can
   /// always be reported against a line number.
-  send: Array<{ source: BankTransaction; transaction: NewTransaction }>;
+  send: PlannedRow[];
   skipped: SkippedRow[];
   /// Rows the parser could not read. Never dropped, never guessed at.
   errors: RowError[];
@@ -89,10 +95,7 @@ export function splitByLedger(
   ledger: Ledger,
 ): {
   toSend: ImportPlan;
-  alreadyImported: Array<{
-    source: BankTransaction;
-    transaction: NewTransaction;
-  }>;
+  alreadyImported: PlannedRow[];
 } {
   const alreadyImported = plan.send.filter(({ transaction }) =>
     ledger.has(transaction.import_id!),
@@ -102,6 +105,55 @@ export function splitByLedger(
   );
 
   return { toSend: { ...plan, send: toSend }, alreadyImported };
+}
+
+/// The `import_id`s already in the budget, as a set.
+///
+/// Anything a human typed has `import_id: null` and cannot collide with ours;
+/// deleted rows are ignored even though the API already filters them out.
+export function budgetImportIds(
+  transactions: readonly YnabTransaction[],
+): Set<string> {
+  const ids = new Set<string>();
+  for (const transaction of transactions) {
+    if (!transaction.deleted && transaction.import_id) {
+      ids.add(transaction.import_id);
+    }
+  }
+  return ids;
+}
+
+/// The other half of the dedupe: rows whose id the budget already contains.
+///
+/// This is what catches a statement YNAB's own web importer has already taken in.
+/// It compares the id only - no payees, no dates, no guessing.
+export function splitByExisting(
+  plan: ImportPlan,
+  existingIds: ReadonlySet<string>,
+): {
+  toSend: ImportPlan;
+  alreadyThere: PlannedRow[];
+} {
+  const alreadyThere = plan.send.filter(({ transaction }) =>
+    existingIds.has(transaction.import_id!),
+  );
+  const toSend = plan.send.filter(
+    ({ transaction }) => !existingIds.has(transaction.import_id!),
+  );
+
+  return { toSend: { ...plan, send: toSend }, alreadyThere };
+}
+
+/// The earliest date a plan would send, which is the `since_date` to read from.
+/// Returns undefined for an empty plan, so the caller can skip the request.
+export function earliestDate(plan: ImportPlan): string | undefined {
+  let earliest: string | undefined;
+  for (const { source } of plan.send) {
+    if (earliest === undefined || source.date < earliest) {
+      earliest = source.date;
+    }
+  }
+  return earliest;
 }
 
 /// Sends a plan, one transaction at a time, and reports per row.

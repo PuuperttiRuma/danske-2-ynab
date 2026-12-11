@@ -11,7 +11,7 @@ $ npm run import -- inbox/statement.csv
   3     2024-02-02  −5,00 €     Varaus             skip: reservation
   4     2024-02-03  1 000,00 €  Kioski             skip: pending
 
-statement.csv: 3 rows, 1 to import, 0 already imported, 2 skipped, 0 error(s)
+statement.csv: 3 rows, 1 to import, 0 already imported, 0 already in YNAB, 2 skipped, 0 error(s)
 Target: budget 91c1f5c3-…, account 6003cf12-…
 Ledger: logs/imported.jsonl (0 known import ids)
 Dry run: nothing was sent. Re-run with --commit to write to YNAB.
@@ -48,7 +48,7 @@ leave running unattended.
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Dry run by default**             | Nothing is written without `--commit` (or `DRY_RUN=false`).                                                                                |
 | **Idempotent**                     | A local append-only ledger skips known rows before the API is called; `import_id` makes YNAB reject duplicates even if the ledger is lost. |
-| **Create-only**                    | The client has no update or delete methods. The final say on every transaction stays in YNAB: imports are `uncleared` and unapproved.      |
+| **Create-only**                    | The client has no update or delete methods. The final say on every transaction stays in YNAB: imports arrive unapproved.                   |
 | **No silent data loss**            | A row that fails to parse is reported with its line number and the raw text. A file with any such row is not half-imported.                |
 | **Reversible by hand**             | Handled files move to `processed/YYYY-MM/`; failures move to `failed/` with an `.error.txt` sidecar. Nothing is deleted or overwritten.    |
 | **No secrets, no account numbers** | The token lives in `.env` only. Filenames in log output are redacted, since Danske names exports after the account.                        |
@@ -88,7 +88,7 @@ then:
 
 ```bash
 npm run parse  -- inbox/statement.csv             # offline, no network
-npm run import -- inbox/statement.csv             # dry run
+npm run import -- inbox/statement.csv             # dry run: reads the account
 npm run import -- inbox/statement.csv --commit    # actually send
 npm run watch  -- --commit                        # import whatever lands in inbox/
 ```
