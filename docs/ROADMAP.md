@@ -83,6 +83,14 @@ other instead of doubling the budget.
 
 ## M6 — Make it livable
 
+- [ ] `npm run reconcile -- <file.csv>` — read-only: bank day-by-day closing
+      balance vs the YNAB cumulative balance, printing the day the difference
+      moves and the bank rows that day with no YNAB counterpart. This is what
+      found the missing 21,30 € Wolt row on 2026-03-31
+- [ ] On a 409, re-read the account and check the id is actually live; if it is
+      not, report "blocked by a deleted transaction" instead of "already in
+      YNAB" (a deleted row keeps its `import_id` reserved, so the row can never
+      be re-created with it — by us or by the web importer)
 - [ ] README quickstart (3 commands), troubleshooting section
 - [ ] Derive `processed/YYYY-MM/` from the statement's own dates, not the file's mtime
       (mtime is only a stand-in: a statement can cover any date range)
