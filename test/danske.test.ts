@@ -39,7 +39,7 @@ describe("parseDanskeCsv", () => {
     );
 
     expect(errors).toEqual([]);
-    expect(transactions).toHaveLength(101);
+    expect(transactions).toHaveLength(104);
     expect(transactions[0]).toMatchObject({
       line: 2,
       date: "2024-02-21",

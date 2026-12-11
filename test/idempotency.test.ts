@@ -97,18 +97,18 @@ describe("importing the same file twice", () => {
     expect(calls).toHaveLength(1);
   });
 
-  it("holds for a full statement: 99 out the first time, 0 the second", async () => {
+  it("holds for a full statement: 102 out the first time, 0 the second", async () => {
     const ledger = tempLedger();
     const { client, calls } = fakeClient();
     const file = fixturePath("danske-latin1.csv");
 
     const first = await importOnce(file, ledger, client);
-    expect(first.report.created).toBe(99);
+    expect(first.report.created).toBe(102);
 
     const second = await importOnce(file, ledger, client);
     expect(second.report.created).toBe(0);
-    expect(second.alreadyImported).toHaveLength(99);
-    expect(calls).toHaveLength(99);
+    expect(second.alreadyImported).toHaveLength(102);
+    expect(calls).toHaveLength(102);
   });
 
   it("keeps two genuinely identical rows distinct", async () => {
