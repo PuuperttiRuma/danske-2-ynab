@@ -61,7 +61,7 @@
 - [ ] *(optional, not done)* systemd user service so it survives reboots
 - [x] Commit: the folder workflow, in six commits
 
-## 🔵 M5 — Nothing twice (Now)
+## ✅ M5 — Nothing twice (Done)
 
 **Goal:** the tool replaces YNAB's web importer. Its output must be
 indistinguishable from that importer's, so the two paths dedupe against each
@@ -77,9 +77,9 @@ other instead of doubling the budget.
 - [x] Tests: the three identical Bar Baari rows get `:1 :2 :3`; a second run sends
       nothing; a row the web importer already has is not sent; a row it does not
       have is sent
-- [ ] End-to-end against the real budget: a range the web importer already holds
+- [x] End-to-end against the real budget: a range the web importer already holds
       creates nothing; a new range creates everything, `cleared`, unapproved
-- [ ] Commit: `feat: match ynab's own import ids`
+- [x] Commit: `feat: match ynab's own import ids`
 
 ## M6 — Make it livable
 
