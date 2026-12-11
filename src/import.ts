@@ -156,6 +156,27 @@ export function earliestDate(plan: ImportPlan): string | undefined {
   return earliest;
 }
 
+/// Drops the rows the budget already holds, so nothing is sent twice.
+///
+/// One read, and only when there is still something to send: a file whose rows
+/// are all in the ledger costs no request at all. The window starts at the
+/// earliest row, which is all `since_date` offers - a transaction dated after
+/// the statement cannot share an `import_id` with one of its rows.
+export async function compareWithBudget(
+  plan: ImportPlan,
+  client: YnabClient,
+  budgetId: string,
+  accountId: string,
+): Promise<{ toSend: ImportPlan; alreadyThere: PlannedRow[] }> {
+  const since = earliestDate(plan);
+  if (since === undefined) {
+    return { toSend: plan, alreadyThere: [] };
+  }
+
+  const existing = await client.getTransactions(budgetId, accountId, since);
+  return splitByExisting(plan, budgetImportIds(existing));
+}
+
 /// Sends a plan, one transaction at a time, and reports per row.
 ///
 /// Sequential on purpose: YNAB rate-limits per token, and a failure has to be

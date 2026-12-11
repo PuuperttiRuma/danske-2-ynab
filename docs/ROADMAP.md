@@ -74,7 +74,7 @@ other instead of doubling the budget.
       (read-only; no new write path, NR-4 stands)
 - [x] Import path: a row whose `import_id` is already in the account is reported
       as already in YNAB and not sent
-- [ ] Tests: the three identical Bar Baari rows get `:1 :2 :3`; a second run sends
+- [x] Tests: the three identical Bar Baari rows get `:1 :2 :3`; a second run sends
       nothing; a row the web importer already has is not sent; a row it does not
       have is sent
 - [ ] End-to-end against the real budget: a range the web importer already holds

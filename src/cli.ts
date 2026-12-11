@@ -5,11 +5,9 @@ import type { Config } from "./config.js";
 import { decodeCsv, parseDanskeCsv, skipReason } from "./danske.js";
 import type { RowError } from "./danske.js";
 import {
-  budgetImportIds,
   buildPlan,
-  earliestDate,
+  compareWithBudget,
   sendPlan,
-  splitByExisting,
   splitByLedger,
 } from "./import.js";
 import type { ImportPlan, PlannedRow } from "./import.js";
@@ -154,7 +152,8 @@ async function runImport(args: string[]): Promise<void> {
   const { toSend, alreadyThere } = await compareWithBudget(
     newToLedger,
     client,
-    config,
+    config.budgetId,
+    config.accountId,
   );
 
   const rows = [
@@ -294,7 +293,8 @@ async function importWatchedFile(
   const { toSend, alreadyThere } = await compareWithBudget(
     newToLedger,
     client,
-    config,
+    config.budgetId,
+    config.accountId,
   );
 
   const summary =
@@ -336,30 +336,6 @@ async function importWatchedFile(
         `${alreadyKnown} already in YNAB, ${plan.skipped.length} skipped -> ${archived}`,
     ),
   );
-}
-
-/// Drops the rows the budget already holds, so nothing is sent twice.
-///
-/// One read, and only when there is still something to send: a file whose rows
-/// are all in the ledger costs no request at all. The window starts at the
-/// earliest row, which is all `since_date` offers - a transaction dated after
-/// the statement cannot share an `import_id` with one of its rows.
-async function compareWithBudget(
-  plan: ImportPlan,
-  client: YnabClient,
-  config: Config,
-): Promise<{ toSend: ImportPlan; alreadyThere: PlannedRow[] }> {
-  const since = earliestDate(plan);
-  if (since === undefined) {
-    return { toSend: plan, alreadyThere: [] };
-  }
-
-  const existing = await client.getTransactions(
-    config.budgetId,
-    config.accountId,
-    since,
-  );
-  return splitByExisting(plan, budgetImportIds(existing));
 }
 
 function describeRowErrors(errors: RowError[]): string {
