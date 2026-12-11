@@ -63,32 +63,23 @@
 
 ## 🔵 M5 — Nothing twice (Now)
 
-**Goal:** never create a transaction the budget already has — including the ones
-this tool did not create. Today the ledger and `import_id` only know our own
-writes, so a transaction entered by hand in YNAB is invisible to us and gets
-duplicated.
+**Goal:** the tool replaces YNAB's web importer. Its output must be
+indistinguishable from that importer's, so the two paths dedupe against each
+other instead of doubling the budget.
 
-- [ ] Decide and record the matching rule: exact amount in milliunits, date within
-      a small window (start with ±1 day), payee normalised (`))))` stripped,
-      case/whitespace collapsed), strongest match first, **one-to-one** so one
-      YNAB transaction can absorb at most one bank row. Also decide how far back
-      to fetch (`--since`, default ~45 days before the earliest row).
-- [ ] `src/ynab.ts` — read the target account's transactions since a date
+- [x] Decide and record the rule: `import_id` = `YNAB:<milliunits>:<date>:<n>`,
+      counted per (date, amount) in statement order; no payee matching
+- [ ] `src/map.ts` — the new id format, and `cleared: "cleared"`
+- [ ] `src/ynab.ts` — read the account's transactions since the earliest row
       (read-only; no new write path, NR-4 stands)
-- [ ] `src/match.ts` (pure) — bank rows + YNAB transactions -> matches, each with
-      a confidence and a plain-language reason
-- [ ] Dry run prints matched rows as `already in YNAB (matched: <date> <amount>
-      <payee>)` and never sends them
-- [ ] `--send-matched` escape hatch for a genuinely new row that looks like an old
-      one; the match report stays visible so the override is always informed
-- [ ] Tests: a hand-entered YNAB transaction is not duplicated; two identical rows
-      where only one is in YNAB sends exactly one; `Gradia Ykkonen ))))` matches
-      `Gradia Ykkonen`; differing amounts never match
-- [ ] `npm run duplicates` — read-only scan that lists likely duplicate pairs
-      already in the budget, so they can be deleted by hand in YNAB
-- [ ] End-to-end: enter a transaction by hand in YNAB, drop an overlapping
-      statement, confirm zero duplicates and that the row is reported
-- [ ] Commit: `feat: match bank rows against existing ynab transactions`
+- [ ] Import path: a row whose `import_id` is already in the account is reported
+      as already in YNAB and not sent
+- [ ] Tests: the three identical Bar Baari rows get `:1 :2 :3`; a second run sends
+      nothing; a row the web importer already has is not sent; a row it does not
+      have is sent
+- [ ] End-to-end against the real budget: a range the web importer already holds
+      creates nothing; a new range creates everything, `cleared`, unapproved
+- [ ] Commit: `feat: match ynab's own import ids`
 
 ## M6 — Make it livable
 

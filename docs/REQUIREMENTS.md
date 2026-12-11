@@ -28,12 +28,12 @@
   | `amount` | euros x 1000, integer milliunits, outflow negative |
   | `payee_name` | `Saaja / Maksun saaja` (raw in v1) |
   | `memo` | not set in v1 — YNAB categorises from the payee (see DECISIONS) |
-  | `cleared` | `uncleared` |
+  | `cleared` | `cleared` — same as YNAB's own importer |
   | `approved` | `false` |
-  | `import_id` | deterministic hash, see FR-5 |
+  | `import_id` | `YNAB:<milliunits>:<date>:<n>`, see FR-5 |
 
 - **FR-5** **Idempotency.** Compute a stable `import_id` per row (<=36 chars,
-  e.g. `danske-` + short hash of account + date + amount + payee + reference).
+  exactly the string YNAB's own web importer writes for the row).
   Re-importing the same row must be a no-op both via `import_id` and via a local
   ledger of already-sent ids.
 - **FR-6** **Skip pending rows.** Do not import rows where `Tila` is `Odottaa`,
@@ -63,13 +63,13 @@
   accounts. v1 uses the single pair in `.env`.
 - **FR-16** Committed test fixtures are mechanically anonymized (payees replaced,
   amounts jittered, dates shifted). Never commit a real export.
-- **FR-17** **Duplicate detection against the budget.** Before sending, compare each
-  row with the target account's existing YNAB transactions on amount (exact,
-  milliunits), date (small window) and normalised payee, assigned one-to-one so a
-  single YNAB transaction absorbs at most one bank row. A matching row is reported
-  as already present with the YNAB transaction it matched, and is not sent.
-  `--send-matched` overrides. Fixing an existing duplicate stays manual: report it,
-  never update, delete or merge it (NR-4).
+- **FR-17** **Duplicate detection across importers.** Our `import_id` must be
+  byte-identical to what YNAB's web importer would write for the same row, so a
+  statement imported by either path collides and YNAB refuses the second copy.
+  Before sending, read the target account's existing `import_id`s with
+  `since_date` set to the earliest row in the statement, and skip rows already
+  present. No fuzzy payee matching: a manual entry YNAB never matched is
+  duplicated rather than guessed at.
 
 ## 2. Non-functional requirements
 
@@ -87,7 +87,3 @@
 3. One fixed YNAB account for v1; per-folder config is FR-15 (later).
 4. Started by hand with `npm run watch -- --commit`; a systemd user service is
    still optional and has not been built (deferred to M6).
-5. OPEN: how the matching window is bounded (how far back to fetch), and whether
-   transactions that are transfers should be excluded from matching. Proposed
-   default: fetch 45 days before the earliest row, and skip anything with
-   `transfer_account_id` set, since v1 cannot represent a transfer anyway.
