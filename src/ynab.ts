@@ -1,6 +1,11 @@
 import axios from "axios";
 import { setTimeout as sleep } from "node:timers/promises";
-import type { Account, BudgetSummary, NewTransaction } from "./types.js";
+import type {
+  Account,
+  BudgetSummary,
+  NewTransaction,
+  YnabTransaction,
+} from "./types.js";
 
 const BASE_URL = "https://api.ynab.com/v1";
 const TIMEOUT_MS = 15_000;
@@ -45,6 +50,23 @@ export class YnabClient {
       transaction: { id: string; duplicate_import_id?: boolean };
     }>(`/budgets/${budgetId}/transactions`, "POST", { transaction });
     return data.transaction;
+  }
+
+  /// Existing transactions of one account, from `sinceDate` onwards.
+  ///
+  /// Read-only, and the only reason this client has a GET for transactions: the
+  /// duplicate check needs the `import_id`s already in the budget. The API has
+  /// no upper bound, so the caller filters by date if it cares.
+  async getTransactions(
+    budgetId: string,
+    accountId: string,
+    sinceDate: string,
+  ): Promise<YnabTransaction[]> {
+    const data = await this.request<{ transactions: YnabTransaction[] }>(
+      `/budgets/${budgetId}/accounts/${accountId}/transactions` +
+        `?since_date=${encodeURIComponent(sinceDate)}`,
+    );
+    return data.transactions;
   }
 
   private async request<T>(

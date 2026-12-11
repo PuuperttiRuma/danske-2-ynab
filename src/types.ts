@@ -40,6 +40,24 @@ export interface NewTransaction {
   import_id?: string;
 }
 
+/// The slice of a YNAB transaction this project reads. The API returns far more
+/// (`amount_formatted`, `category_name`, `import_payee_name`, …); only what the
+/// duplicate check needs is declared here.
+export interface YnabTransaction {
+  id: string;
+  date: string; // YYYY-MM-DD
+  amount: number;
+  payee_name: string | null;
+  cleared: "cleared" | "uncleared" | "reconciled";
+  approved: boolean;
+  account_id: string;
+  transfer_account_id: string | null;
+  /// Set by whoever imported it: `YNAB:<amount>:<date>:<n>` for YNAB's own web
+  /// importer and for this tool; null for anything a human typed.
+  import_id: string | null;
+  deleted: boolean;
+}
+
 export interface Account {
   id: string;
   name: string;
