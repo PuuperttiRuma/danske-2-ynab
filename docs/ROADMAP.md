@@ -69,7 +69,7 @@ other instead of doubling the budget.
 
 - [x] Decide and record the rule: `import_id` = `YNAB:<milliunits>:<date>:<n>`,
       counted per (date, amount) in statement order; no payee matching
-- [ ] `src/map.ts` — the new id format, and `cleared: "cleared"`
+- [x] `src/map.ts` — the new id format, and `cleared: "cleared"`
 - [ ] `src/ynab.ts` — read the account's transactions since the earliest row
       (read-only; no new write path, NR-4 stands)
 - [ ] Import path: a row whose `import_id` is already in the account is reported

@@ -55,9 +55,9 @@ describe("mapTransaction", () => {
       date: "2024-02-21",
       amount: -12340,
       payee_name: "K-Citymarket",
-      cleared: "uncleared",
+      cleared: "cleared",
       approved: false,
-      import_id: expect.stringMatching(/^dnk:\d{8}:-12340:[a-z0-9]+:0$/),
+      import_id: "YNAB:-12340:2024-02-21:1",
     });
   });
 
@@ -67,9 +67,9 @@ describe("mapTransaction", () => {
     ).toBeUndefined();
   });
 
-  it("is uncleared and unapproved, so nothing is confirmed behind my back", () => {
+  it("is cleared and unapproved, exactly like the web importer's output", () => {
     const mapped = mapTransaction(bankTransaction(), ACCOUNT);
-    expect(mapped.cleared).toBe("uncleared");
+    expect(mapped.cleared).toBe("cleared");
     expect(mapped.approved).toBe(false);
   });
 
@@ -87,10 +87,11 @@ describe("mapTransaction", () => {
 });
 
 describe("buildImportId", () => {
-  it("is readable and fits YNAB's limit", () => {
-    const id = buildImportId(bankTransaction());
-    expect(id).toMatch(/^dnk:20240221:-12340:[a-z0-9]+:0$/);
-    expect(id.length).toBeLessThanOrEqual(IMPORT_ID_MAX_LENGTH);
+  it("is byte-identical to what YNAB's web importer writes", () => {
+    expect(buildImportId(bankTransaction())).toBe("YNAB:-12340:2024-02-21:1");
+    expect(buildImportId(bankTransaction()).length).toBeLessThanOrEqual(
+      IMPORT_ID_MAX_LENGTH,
+    );
   });
 
   it("does not depend on the line number, so a re-export keeps the id", () => {
@@ -105,8 +106,8 @@ describe("buildImportId", () => {
     );
   });
 
-  it("differs for a different payee on the same day and amount", () => {
-    expect(buildImportId(bankTransaction({ payee: "K-Citymarket" }))).not.toBe(
+  it("ignores the payee, because YNAB's counter does", () => {
+    expect(buildImportId(bankTransaction({ payee: "K-Citymarket" }))).toBe(
       buildImportId(bankTransaction({ payee: "Prisma" })),
     );
   });
@@ -129,20 +130,38 @@ describe("mapTransactions", () => {
 
     const [first, second] = mapTransactions([coffee, coffee], ACCOUNT);
 
-    expect(first!.import_id).not.toBe(second!.import_id);
-    expect(first!.import_id).toMatch(/:0$/);
-    expect(second!.import_id).toMatch(/:1$/);
+    expect(first!.import_id).toBe("YNAB:-4500:2024-02-21:1");
+    expect(second!.import_id).toBe("YNAB:-4500:2024-02-21:2");
   });
 
-  it("does not let a different payee shift another row's counter", () => {
+  it("counts a different payee on the same amount, as YNAB does", () => {
     const a = bankTransaction({ payee: "Cafe", amount: -4.5 });
     const b = bankTransaction({ payee: "Bakery", amount: -4.5 });
     const aAgain = bankTransaction({ payee: "Cafe", amount: -4.5 });
 
     const mapped = mapTransactions([a, b, aAgain], ACCOUNT);
 
-    expect(mapped[0]!.import_id).toMatch(/:0$/);
-    expect(mapped[2]!.import_id).toMatch(/:1$/);
+    expect(mapped.map((tx) => tx.import_id)).toEqual([
+      "YNAB:-4500:2024-02-21:1",
+      "YNAB:-4500:2024-02-21:2",
+      "YNAB:-4500:2024-02-21:3",
+    ]);
+  });
+
+  it("gives the three identical Bar Baari rows :1 :2 :3", () => {
+    const beer = bankTransaction({
+      date: "2024-02-16",
+      payee: "Bar Baari",
+      amount: -6,
+    });
+
+    expect(
+      mapTransactions([beer, beer, beer], ACCOUNT).map((tx) => tx.import_id),
+    ).toEqual([
+      "YNAB:-6000:2024-02-16:1",
+      "YNAB:-6000:2024-02-16:2",
+      "YNAB:-6000:2024-02-16:3",
+    ]);
   });
 
   it("is stable: mapping the same batch twice gives the same ids", () => {

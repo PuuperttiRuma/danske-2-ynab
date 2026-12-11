@@ -149,7 +149,7 @@ describe("the ledger as the second net", () => {
     const entries = ledgerLines(directory);
     expect(entries).toHaveLength(1);
     expect(entries[0]!.ynab_id).toBe("ynab-1");
-    expect(entries[0]!.import_id).toMatch(/^dnk:/);
+    expect(entries[0]!.import_id).toMatch(/^YNAB:/);
   });
 
   it("stops asking after a 409, because YNAB already has it", async () => {
